@@ -10,6 +10,7 @@ Também junta a lista própria de rádios da região (scripts/radios_regiao.json
 nome quando o catálogo não informa e agrupa os estilos em poucas categorias:
   news (notícias e esporte), sert, gosp, pop, rock, mpb, flash (flashback), gau (gaúcha/nativista)
 """
+import difflib
 import os
 import json
 import random
@@ -89,7 +90,20 @@ CIDADES = {  # cidades grandes -> estado, para rádios sem estado no catálogo
     "manaus": "am", "belem": "pa", "campo grande": "ms", "cuiaba": "mt", "joao pessoa": "pb", "natal": "rn",
     "maceio": "al", "aracaju": "se", "teresina": "pi", "sao luis": "ma", "palmas": "to", "porto velho": "ro",
     "rio branco": "ac", "macapa": "ap", "boa vista": "rr", "vitoria": "es", "vila velha": "es",
+    "atibaia": "sp", "barreiras": "ba", "cajazeiras": "pb", "resende": "rj", "rondonopolis": "mt",
 }
+OFICIAIS = set(ESTADOS.values())
+
+
+def estado_valido(est, nome):
+    """Só devolve um dos 27 estados; corrige erros de digitação e usa o nome da rádio como pista."""
+    if est in OFICIAIS:
+        return est
+    n = norm(est).replace("\ufffd", "a")
+    perto = difflib.get_close_matches(n, list(POR_NOME.keys()), n=1, cutoff=0.75)
+    if perto:
+        return POR_NOME[perto[0]]
+    return estado_pelo_nome(est) or estado_pelo_nome(nome) or ""
 
 
 def estado_pelo_nome(nome):
@@ -166,7 +180,7 @@ def main():
             continue
         vistos.add(chave)
         tags = ", ".join([t.strip() for t in (s.get("tags") or "").split(",") if t.strip()][:4])[:60]
-        est = estado(s.get("state")) or estado_pelo_nome(nome)
+        est = estado_valido(estado(s.get("state")) or estado_pelo_nome(nome), nome)
         item = [
             (s.get("stationuuid") or "")[:12],
             nome,

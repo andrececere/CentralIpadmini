@@ -1321,6 +1321,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 
   /* ---------- Rádios ---------- */
   var rPref = lsGet('cx_rf', {}), radios = null, rIdx = [], rFilter = rPref.f || 'all', rUf = rPref.uf || '', rCat = rPref.c || '', rShown = 60, rAdd = false;
+  var UF27 = '|Acre|Alagoas|Amapá|Amazonas|Bahia|Ceará|Distrito Federal|Espírito Santo|Goiás|Maranhão|Mato Grosso|Mato Grosso do Sul|Minas Gerais|Pará|Paraíba|Paraná|Pernambuco|Piauí|Rio de Janeiro|Rio Grande do Norte|Rio Grande do Sul|Rondônia|Roraima|Santa Catarina|São Paulo|Sergipe|Tocantins|';
   function saveRf() { lsSet('cx_rf', { f: rFilter, uf: rUf, c: rCat }); }
   function favs() { return lsGet('cx_favs', []); }
   function isFav(st) { var f = favs(), i; for (i = 0; i < f.length; i++) if (f[i][2] === st[2]) return true; return false; }
@@ -1338,7 +1339,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       var ufs = {}, i, k, sel = $('rUf'), lst = [];
       for (i = 0; i < radios.length; i++) {
         rIdx.push(norm(radios[i][1] + ' ' + radios[i][5] + ' ' + (radios[i][6] || '') + ' ' + radios[i][4]));
-        if (radios[i][5] && radios[i][5].length > 3 && !ufs[radios[i][5]]) { ufs[radios[i][5]] = 1; }
+        if (radios[i][5] && UF27.indexOf('|' + radios[i][5] + '|') >= 0) ufs[radios[i][5]] = 1;
       }
       for (k in ufs) if (k !== 'Rio Grande do Sul') lst.push(k);
       lst.sort();
