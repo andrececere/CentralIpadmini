@@ -102,9 +102,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .rc .ra{position:absolute;right:14px;top:14px;text-align:right;font-size:13px;color:#8d9097;line-height:16px}
 .rc .ra b{display:block;font-size:20px;color:#fff;line-height:24px}
 .rc .rv{font-size:14px;color:#a8abb2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
-.chip{display:inline-block;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;padding:3px 7px;border-radius:6px;margin:6px 6px 0 0;background:#2c2e33;color:#c9ccd2}
-.chip.g{background:#173d27;color:#5fd38d}
-.chip.y{background:#3d3317;color:#f2c14e}
+.rtag{display:inline-block;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;padding:3px 7px;border-radius:6px;margin:6px 6px 0 0;background:#2c2e33;color:#c9ccd2}
+.rtag.g{background:#173d27;color:#5fd38d}
+.rtag.y{background:#3d3317;color:#f2c14e}
 .rnote{font-size:12px;color:#7d8087;padding:4px 16px 12px}
 .car{width:34px;height:34px;margin:-17px 0 0 -17px}
 .pin{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#e74c3c;border:3px solid #fff}
@@ -174,6 +174,15 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .srch{width:62%;font-size:18px;padding:10px 12px;border-radius:12px;border:0;background:#222;color:#fff;-webkit-appearance:none}
 .chip{display:inline-block;padding:9px 14px;border-radius:18px;background:#222;font-size:15px;margin-left:6px}
 .chip.on{background:#fff;color:#000}
+.crow{white-space:nowrap;overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:10px -16px 0;padding:0 16px;height:40px}
+.crow .chip{margin:0 6px 0 0;padding:8px 13px;font-size:14px}
+select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-family:inherit;height:35px;vertical-align:top}
+#s-radio .head{height:178px}
+#s-radio .list{top:178px}
+.addf{padding:12px 0;border-bottom:1px solid #1e1e1e}
+.addf input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:10px;border:0;background:#222;color:#fff;margin-bottom:8px;-webkit-appearance:none}
+.addf button{height:40px;padding:0 16px;border-radius:10px;background:#3b6ff5;font-size:15px;margin-right:8px}
+.addf .small{margin-top:6px}
 .list{position:absolute;top:120px;left:0;right:0;bottom:84px;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:0 16px}
 .row{height:66px;border-bottom:1px solid #1e1e1e;position:relative;overflow:hidden}
 .row .ri{position:absolute;left:0;top:9px;width:48px;height:48px;border-radius:10px;background:#333;background-size:cover;
@@ -263,6 +272,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .light .srch,.light #dq{background:#fff;color:#15171a;border:1px solid #d6d7dc}
 .light .chip{background:#fff;color:#15171a;border:1px solid #d6d7dc}
 .light .chip.on{background:#15171a;color:#fff}
+.light select.chip{color:#15171a}
+.light select.chip.on{color:#fff}
+.light .addf{border-bottom-color:#dfe0e5}
+.light .addf input{background:#eef0f3;color:#15171a}
 .light .row{border-bottom-color:#dfe0e5}
 .light .row.playing .rt{color:#c4620b}
 .light .more,.light .btn{background:#fff;color:#15171a;border:1px solid #d6d7dc}
@@ -282,9 +295,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .light .rc.on{background:#e6f0fd;border-color:#2f8fe0}
 .light .rc.on i{background:#2f8fe0}
 .light .rc .ra b{color:#15171a}
-.light .chip{background:#e4e6ea;color:#4a4d54}
-.light .chip.g{background:#d7f3e2;color:#1d7a43}
-.light .chip.y{background:#fbefcf;color:#8a6410}
+.light .rtag{background:#e4e6ea;color:#4a4d54}
+.light .rtag.g{background:#d7f3e2;color:#1d7a43}
+.light .rtag.y{background:#fbefcf;color:#8a6410}
 .light #dClose,.light #dMaps{background:#eceef2;color:#15171a}
 
 /* Retrato: mapa em cima, painel embaixo */
@@ -363,7 +376,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   <div class="head">
     <h1>Rádios</h1>
     <input class="srch" id="rq" type="search" placeholder="Buscar rádio, cidade ou estilo" autocomplete="off" autocorrect="off">
-    <span class="chip on" data-f="all">Todas</span><span class="chip" data-f="rs">RS</span><span class="chip" data-f="fav">★</span>
+    <div class="crow" id="rReg"><span class="chip" data-f="zs">Zona Sul RS</span><span class="chip" data-f="rs">RS</span><select class="chip" id="rUf"><option value="">Estado…</option></select><span class="chip" data-f="all">Todas</span><span class="chip" data-f="fav">★ Favoritas</span></div>
+    <div class="crow" id="rCat"><span class="chip" data-c="">Todos os estilos</span><span class="chip" data-c="news">Notícias e Esporte</span><span class="chip" data-c="pop">Pop e Hits</span><span class="chip" data-c="sert">Sertanejo</span><span class="chip" data-c="gau">Gaúcha</span><span class="chip" data-c="rock">Rock</span><span class="chip" data-c="mpb">MPB e Jazz</span><span class="chip" data-c="flash">Flashback</span><span class="chip" data-c="gosp">Gospel</span><span class="chip" data-c="out">Outras</span></div>
   </div>
   <div class="list" id="rList"><div class="msg">Carregando catálogo…</div></div>
   <div class="mini"><div class="mt"></div><div class="ms"></div>
@@ -1022,8 +1036,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     for (i = 0; i < routes.length; i++) {
       r = routes[i];
       dm = Math.max(1, Math.round(r.sec / 60)) - Math.max(1, Math.round(best / 60));
-      chips = dm < 1 ? '<span class="chip g">Mais rápida</span>' : '<span class="chip">+' + fmtMin(dm * 60) + '</span>';
-      if (r.toll) chips += '<span class="chip y">Pedágio</span>';
+      chips = dm < 1 ? '<span class="rtag g">Mais rápida</span>' : '<span class="rtag">+' + fmtMin(dm * 60) + '</span>';
+      if (r.toll) chips += '<span class="rtag y">Pedágio</span>';
       html += '<div class="rc' + (i === routeSel ? ' on' : '') + '" data-r="' + i + '"><i></i>' +
         '<div class="rt num">' + fmtMin(r.sec) + '</div>' +
         '<div class="ra">chegada<b class="num">' + clock(now + r.sec * 1000) + '</b></div>' +
@@ -1306,7 +1320,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   setInterval(function () { if (wantPlay) savePodPos(); }, 10000);
 
   /* ---------- Rádios ---------- */
-  var radios = null, rIdx = [], rFilter = 'all', rShown = 60;
+  var rPref = lsGet('cx_rf', {}), radios = null, rIdx = [], rFilter = rPref.f || 'all', rUf = rPref.uf || '', rCat = rPref.c || '', rShown = 60, rAdd = false;
+  function saveRf() { lsSet('cx_rf', { f: rFilter, uf: rUf, c: rCat }); }
   function favs() { return lsGet('cx_favs', []); }
   function isFav(st) { var f = favs(), i; for (i = 0; i < f.length; i++) if (f[i][2] === st[2]) return true; return false; }
   function toggleFav(st) {
@@ -1320,7 +1335,16 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       if (!j || !j.r) { diag('cat', 'Catálogo de rádios: ' + (err || 'indisponível') + '.'); $('rList').innerHTML = '<div class="msg">Não foi possível carregar o catálogo (' + esc(err) + '). As favoritas continuam funcionando.</div>'; return; }
       netOk();
       radios = j.r; rIdx = [];
-      for (var i = 0; i < radios.length; i++) rIdx.push(norm(radios[i][1] + ' ' + radios[i][5] + ' ' + radios[i][4]));
+      var ufs = {}, i, k, sel = $('rUf'), lst = [];
+      for (i = 0; i < radios.length; i++) {
+        rIdx.push(norm(radios[i][1] + ' ' + radios[i][5] + ' ' + (radios[i][6] || '') + ' ' + radios[i][4]));
+        if (radios[i][5] && radios[i][5].length > 3 && !ufs[radios[i][5]]) { ufs[radios[i][5]] = 1; }
+      }
+      for (k in ufs) if (k !== 'Rio Grande do Sul') lst.push(k);
+      lst.sort();
+      var oh = '<option value="">Estado…</option>';
+      for (i = 0; i < lst.length; i++) oh += '<option value="' + esc(lst[i]) + '">' + esc(lst[i]) + '</option>';
+      sel.innerHTML = oh; sel.value = rUf; paintChips();
       var u = new Date(j.updated * 1000);
       diag('cat', 'Catálogo: ' + radios.length + ' rádios, atualizado em ' + u.getDate() + '/' + (u.getMonth() + 1) + '.');
       if (cur === 'radio') renderRadios();
@@ -1329,16 +1353,34 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   function rowHtml(st, i) {
     return '<div class="row' + (now && now.type === 'radio' && now.st[2] === st[2] ? ' playing' : '') + '" data-i="' + i + '" data-id="' + esc(st[0] + '|' + st[2]) + '">' +
       '<div class="ri" data-logo="' + esc(st[3]) + '">' + esc(initials(st[1]).toUpperCase()) + '</div>' +
-      '<div class="rt">' + esc(st[1]) + '</div><div class="rs">' + esc([st[5], st[4], st[8] ? st[8] + ' kbps' : ''].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="rt">' + esc(st[1]) + '</div><div class="rs">' + esc([st[6] || st[5], st[4], st[8] ? st[8] + ' kbps' : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<button class="rf' + (isFav(st) ? ' on' : '') + '" data-fav="' + i + '">★</button></div>';
   }
   var rView = [];
+  // região, estado e estilo: filtros simples sobre o catálogo que já está no aparelho
+  function passa(st) {
+    if (rFilter === 'zs' && !(st[6] && st[5] === 'Rio Grande do Sul')) return false;
+    if (rFilter === 'rs' && st[5] !== 'Rio Grande do Sul') return false;
+    if (rFilter === 'uf' && st[5] !== rUf) return false;
+    if (rCat) {
+      var c = st[10] || '';
+      if (rCat === 'out' ? c !== '' : (',' + c + ',').indexOf(',' + rCat + ',') < 0) return false;
+    }
+    return true;
+  }
+  function addForm() {
+    if (!rAdd) return '<div class="row" id="rAddBtn"><div class="ri">＋</div><div class="rt">Adicionar rádio pelo endereço</div><div class="rs">Para rádios que não estão na lista</div></div>';
+    return '<div class="addf"><input id="raN" placeholder="Nome da rádio" autocomplete="off">' +
+      '<input id="raU" placeholder="Endereço da transmissão (http://… ou https://…)" autocomplete="off" autocorrect="off" autocapitalize="off">' +
+      '<button id="raOk">Salvar e tocar</button><button id="raNo" style="background:#444">Cancelar</button>' +
+      '<div class="small" id="raMsg">O endereço costuma aparecer no site da rádio, no player "ouça ao vivo".</div></div>';
+  }
   function renderRadios() {
     var q = norm($('rq').value).replace(/^\s+|\s+$/g, ''), toks = q ? q.split(/\s+/) : [], out = [], i, t, ok;
     if (rFilter === 'fav') out = favs();
     else if (radios) {
       for (i = 0; i < radios.length && out.length < 600; i++) {
-        if (rFilter === 'rs' && radios[i][5] !== 'Rio Grande do Sul') continue;
+        if (!passa(radios[i])) continue;
         ok = true;
         for (t = 0; t < toks.length; t++) if (rIdx[i].indexOf(toks[t]) < 0) { ok = false; break; }
         if (ok) out.push(radios[i]);
@@ -1347,13 +1389,30 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     }
     if (rFilter === 'fav' && toks.length) out = out.filter(function (s) { var n = norm(s[1] + ' ' + s[5] + ' ' + s[4]); for (var k = 0; k < toks.length; k++) if (n.indexOf(toks[k]) < 0) return false; return true; });
     rView = out;
-    var html = '';
+    var html = rFilter === 'fav' ? addForm() : '';
     for (i = 0; i < out.length && i < rShown; i++) html += rowHtml(out[i], i);
-    if (!out.length) html = '<div class="msg">' + (rFilter === 'fav' ? 'Nenhuma favorita ainda. Toque na ★ de uma rádio para adicionar.' : (radios ? 'Nenhuma rádio encontrada.' : 'Carregando catálogo…')) + '</div>';
+    if (!out.length) html += '<div class="msg">' + (rFilter === 'fav' ? 'Nenhuma favorita ainda. Toque na ★ de uma rádio para adicionar.' : (radios ? 'Nenhuma rádio com esse filtro.' + (rCat ? ' Tente "Todos os estilos".' : '') : 'Carregando catálogo…')) + '</div>';
     if (out.length > rShown) html += '<button class="more" id="rMore">Mostrar mais (' + (out.length - rShown) + ')</button>';
     $('rList').innerHTML = html;
     lazyLogos($('rList'));
     var m = $('rMore'); if (m) on(m, 'click', function () { rShown += 60; renderRadios(); });
+    var ab = $('rAddBtn'); if (ab) on(ab, 'click', function () { rAdd = true; renderRadios(); try { $('raN').focus(); } catch (e) {} });
+    var no = $('raNo'); if (no) on(no, 'click', function () { rAdd = false; renderRadios(); });
+    var okb = $('raOk'); if (okb) on(okb, 'click', function () {
+      var n = $('raN').value.replace(/^\s+|\s+$/g, ''), u = $('raU').value.replace(/^\s+|\s+$/g, '');
+      if (!/^https?:\/\/\S+$/.test(u)) { $('raMsg').textContent = 'O endereço precisa começar com http:// ou https://'; return; }
+      var st = ['meu' + new Date().getTime(), n || 'Minha rádio', u, '', 'adicionada por você', '', '', '', 0, 0, ''];
+      var f = favs(); f.unshift(st); lsSet('cx_favs', f); renderFavs();
+      rAdd = false; renderRadios(); playRadio(st);
+    });
+  }
+  function paintChips() {
+    each(qa('#rReg .chip'), function (x) {
+      var on1 = x.id === 'rUf' ? rFilter === 'uf' : x.getAttribute('data-f') === rFilter;
+      x.className = 'chip' + (on1 ? ' on' : '');
+    });
+    each(qa('#rCat .chip'), function (x) { x.className = 'chip' + (x.getAttribute('data-c') === rCat ? ' on' : ''); });
+    $('rCat').style.visibility = rFilter === 'fav' ? 'hidden' : 'visible';
   }
   function lazyLogos(box) {
     each(qa('[data-logo]', box), function (el) { var u = el.getAttribute('data-logo'); if (u) artHtml(el, u, el.textContent); });
@@ -1361,13 +1420,16 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   var rqT = null;
   on($('rq'), 'input', function () { clearTimeout(rqT); rShown = 60; rqT = setTimeout(renderRadios, 250); });
   on($('rq'), 'keydown', function (e) { if (e.keyCode === 13) { this.blur(); renderRadios(); } });
-  each(qa('#s-radio .chip'), function (c) {
-    on(c, 'click', function () {
-      rFilter = c.getAttribute('data-f'); rShown = 60;
-      each(qa('#s-radio .chip'), function (x) { x.className = 'chip' + (x === c ? ' on' : ''); });
-      renderRadios();
-    });
+  each(qa('#rReg span.chip'), function (c) {
+    on(c, 'click', function () { rFilter = c.getAttribute('data-f'); rShown = 60; rAdd = false; saveRf(); paintChips(); renderRadios(); });
   });
+  each(qa('#rCat .chip'), function (c) {
+    on(c, 'click', function () { rCat = c.getAttribute('data-c'); rShown = 60; saveRf(); paintChips(); renderRadios(); });
+  });
+  on($('rUf'), 'change', function () {
+    rUf = this.value; rFilter = rUf ? 'uf' : 'all'; rShown = 60; saveRf(); paintChips(); renderRadios();
+  });
+  paintChips();
   on($('rList'), 'click', function (e) {
     var t = e.target, f = t.getAttribute && t.getAttribute('data-fav');
     if (f != null) { toggleFav(rView[+f]); t.className = 'rf' + (isFav(rView[+f]) ? ' on' : ''); return; }
@@ -1711,7 +1773,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v2.2'); $('verTxt').textContent = 'versão 2.2';
+  diag('ver', 'Central v2.3'); $('verTxt').textContent = 'versão 2.3';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>

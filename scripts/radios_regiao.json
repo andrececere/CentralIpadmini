@@ -1,0 +1,25 @@
+{
+  "_sobre": "Rádios da Zona Sul do RS que não estão no catálogo aberto (Radio Browser). Endereços conferidos em 29/11/2026. O robô junta esta lista ao catálogo todo dia.",
+  "regiao": "Zona Sul RS",
+  "radios": [
+    {"n": "Rádio Pelotense 99.5 FM", "url": "https://servidor38.brlogic.com:7094/live", "cidade": "Pelotas", "estilos": "notícias, esporte", "cats": "news"},
+    {"n": "Atlântida Zona Sul 95.3 FM", "url": "https://liverdatlpel.rbsdirect.com.br/primary/atl_pel.sdp/playlist.m3u8", "cidade": "Pelotas", "estilos": "pop, hits", "cats": "pop", "codec": "HLS"},
+    {"n": "Gaúcha Zona Sul 102.1 FM", "url": "https://liverdgauzs.rbsdirect.com.br/primary/gau_zs.sdp/playlist.m3u8", "cidade": "Pelotas", "estilos": "notícias, esporte", "cats": "news", "codec": "HLS"},
+    {"n": "Rádio Federal FM 107.9 (UFPel)", "url": "https://icecast2.ufpel.edu.br/live", "cidade": "Pelotas", "estilos": "universitária, cultura", "cats": "mpb"},
+    {"n": "Rádio Dez 91.9 FM", "url": "https://streaming.livespanel.com:21919/radiodezfm", "cidade": "Pelotas", "estilos": "sertanejo, pop", "cats": "sert,pop"},
+    {"n": "Rádio Maisnova 94.5 FM", "url": "https://painel.sintonizar.tv.br/stream/mnpelotas", "cidade": "Pelotas", "estilos": "hits, popular", "cats": "pop"},
+    {"n": "Rádio Oceano 89.5 FM", "url": "https://superaudio.radio.br/stream/oceanopel", "cidade": "Pelotas", "estilos": "pop, popular", "cats": "pop"},
+    {"n": "Rádio Tupanci 96.7 FM", "url": "https://casthttps.suaradionanet.net/10024/stream", "cidade": "Pelotas", "estilos": "notícias, esporte, popular", "cats": "news"},
+    {"n": "Rádio União 99.9 FM", "url": "https://stream02.ouveai.com.br/8012/stream", "cidade": "Pelotas", "estilos": "adulto contemporâneo", "cats": "pop"},
+    {"n": "Rádio Imigrantes 98.5 FM", "url": "https://stream.splug.com.br:8443/Radio142", "cidade": "Pelotas", "estilos": "comunitária, popular", "cats": "pop"},
+    {"n": "Rede Aleluia 93.3 FM Pelotas", "url": "https://14398c.ha.azioncdn.net/primary/rs_pelotas.sdp/playlist.m3u8", "cidade": "Pelotas", "estilos": "gospel", "cats": "gosp", "codec": "HLS"},
+    {"n": "Rádio Amizade Sem Fronteiras", "url": "https://stm1.nodecast.com.br/6690/live", "cidade": "Pelotas", "estilos": "comunitária", "cats": ""},
+    {"n": "Rádio 13 Horas", "url": "https://casthttps.suaradionanet.net/13859/stream", "cidade": "Pelotas", "estilos": "notícias", "cats": "news"},
+    {"n": "Flash Radio Pelotas", "url": "https://superaudio.radio.br/radio/8030/stream", "cidade": "Pelotas", "estilos": "hits, flashback", "cats": "pop,flash"},
+    {"n": "Nativa Zona Sul 104.7 FM", "url": "https://stm19.voxhd.com.br:12974/stream", "cidade": "Rio Grande", "estilos": "nativista, gaúcha", "cats": "gau"},
+    {"n": "Antena 1 Rio Grande 91.1 FM", "url": "https://antenaone.crossradio.com.br/stream/1;", "cidade": "Rio Grande", "estilos": "adulto contemporâneo, flashback", "cats": "pop,flash"},
+    {"n": "Rádio Oceano 97.1 FM Rio Grande", "url": "https://superaudio.radio.br/radio/8380/stream", "cidade": "Rio Grande", "estilos": "pop, popular", "cats": "pop"},
+    {"n": "Studio Livre 98.5 FM", "url": "https://servidor34-1.brlogic.com:8236/live", "cidade": "Rio Grande", "estilos": "hits, popular", "cats": "pop"},
+    {"n": "Antena RG", "url": "https://servidor15.brlogic.com:7120/live", "cidade": "Rio Grande", "estilos": "variada", "cats": ""}
+  ]
+}
