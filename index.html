@@ -1238,7 +1238,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     var html = '', i, n = Math.min(news.length, 14);
     for (i = 0; i < n; i++)
       html += '<div class="nw" data-n="' + i + '"><div class="nwT">' + esc(news[i].t) + '</div><div class="nwM">' + esc(shortSrc(news[i].s)) +
-        (news[i].d ? ' · ' + ago(news[i].d) : '') + '</div>' + (news[i].r ? '<div class="nwR">' + esc(news[i].r) + '</div>' : '') + '</div>';
+        (news[i].d ? ' · ' + ago(news[i].d) : '') + '</div>' + (news[i].r ? '<div class="nwR">' + esc(String(news[i].r).replace(/<[^>]*>?/g, ' ').replace(/\s+/g, ' ')) + '</div>' : '') + '</div>';
     box.innerHTML = html;
     $('newsAge').textContent = newsAt ? ago(newsAt).replace('agora', 'atualizado agora') : '';
   }

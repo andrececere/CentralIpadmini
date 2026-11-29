@@ -120,12 +120,16 @@ function rss(urls, n) {
   return { items: items.slice(0, Math.min(n, 60)), errors: errors };
 }
 
+function decodeEnt(s) {
+  return s.replace(/&#(\d+);/g, function (m, c) { return String.fromCharCode(+c); })
+    .replace(/&#x([0-9a-f]+);/gi, function (m, c) { return String.fromCharCode(parseInt(c, 16)); })
+    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
 function clean(s) {
   s = String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
-  s = s.replace(/<[^>]+>/g, ' ');
-  s = s.replace(/&#(\d+);/g, function (m, c) { return String.fromCharCode(+c); })
-       .replace(/&#x([0-9a-f]+);/gi, function (m, c) { return String.fromCharCode(parseInt(c, 16)); })
-       .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  // alguns feeds (ex.: Folha) mandam o HTML "embrulhado" duas vezes: decodifica e limpa em rodadas
+  for (var i = 0; i < 3; i++) s = decodeEnt(s.replace(/<[^>]*>/g, ' '));
+  s = s.replace(/<[^>]*>/g, ' ');
   return s.replace(/\s+/g, ' ').trim();
 }
 function tag(chunk, names) {
