@@ -10,6 +10,7 @@ on:
     paths:
       - ".github/workflows/radios.yml"
       - "scripts/radios.py"
+      - "scripts/radios_regiao.json"
 
 permissions:
   contents: write
