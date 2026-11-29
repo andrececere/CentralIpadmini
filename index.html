@@ -60,6 +60,21 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #fmSub{position:absolute;left:84px;right:66px;top:34px;font-size:12px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fmPlay{position:absolute;right:8px;top:6px;width:52px;height:52px;border-radius:26px;background:#fff;color:#000;padding:0}
 #fmPlay .ic{width:22px;height:22px}
+/* navegação */
+#navTop{display:none;top:10px;left:10px;right:10px;min-height:76px;background:#1e6b3a;padding:10px 14px 10px 84px}
+#navIc{position:absolute;left:12px;top:10px;width:58px;height:58px;color:#fff}
+#navDist{font-size:30px;line-height:1}
+#navTxt{font-size:18px;margin-top:4px;line-height:1.25}
+#navNext{font-size:13px;opacity:.8;margin-top:4px}
+#navBot{display:none;left:142px;right:80px;bottom:12px;height:64px;padding:0 10px 0 16px}
+#navEta{position:absolute;left:16px;top:8px;font-size:30px;line-height:1}
+#navInfo{position:absolute;left:16px;bottom:8px;font-size:13px;color:#bbb}
+#navEnd{position:absolute;right:8px;top:8px;height:48px;padding:0 16px;border-radius:12px;background:#c0392b;font-size:16px}
+#navVoice{position:absolute;right:112px;top:8px;width:48px;height:48px;border-radius:12px;background:#333;padding:0}
+#navVoice .ic{width:22px;height:22px}
+.nav #navTop,.nav #navBot{display:block}
+.nav #ovSearch,.nav #ovGps{display:none}
+.nav #fmini{top:auto;bottom:86px;right:80px}
 /* painel de destino */
 #dest{display:none;position:absolute;z-index:600;top:10px;left:10px;bottom:10px;width:360px;max-width:92%;
   background:#141414;border-radius:16px;overflow:hidden}
@@ -70,10 +85,15 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #destList{position:absolute;top:68px;left:0;right:0;bottom:64px;overflow-y:scroll;-webkit-overflow-scrolling:touch}
 #destFoot{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #222}
 #dClose{position:absolute;left:12px;top:8px;height:48px;padding:0 16px;border-radius:12px;background:#333;font-size:16px}
+#dMaps{position:absolute;left:100px;top:8px;height:48px;padding:0 14px;border-radius:12px;background:#333;font-size:15px;display:none}
+#dStart{position:absolute;right:12px;top:8px;height:48px;padding:0 20px;border-radius:12px;background:#2e9e57;font-size:17px;font-weight:bold;display:none}
 .dr{padding:12px 14px;border-bottom:1px solid #1f1f1f;font-size:16px}
 .dr small{display:block;color:#999;font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr.sel{background:#1d2b45}
+.dr .rt2{font-size:22px}
 .dsec{font-size:12px;color:#888;letter-spacing:1px;text-transform:uppercase;padding:12px 14px 4px}
 .car{width:34px;height:34px;margin:-17px 0 0 -17px}
+.pin{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#e74c3c;border:3px solid #fff}
 .car div{width:0;height:0;margin:3px auto 0;border-left:12px solid transparent;border-right:12px solid transparent;
   border-bottom:28px solid #3fa9f5;-webkit-transform-origin:50% 60%;transform-origin:50% 60%}
 .car.still div{width:22px;height:22px;border:4px solid #fff;border-radius:15px;background:#3fa9f5;margin:2px auto 0}
@@ -171,17 +191,20 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     <div id="map"></div>
     <div class="ov" id="ovSearch"><span class="ic" data-ic="search"></span>Para onde vamos?</div>
     <div class="ov" id="ovGps">Procurando GPS…</div>
+    <div class="ov" id="navTop"><div id="navIc"></div><div id="navDist" class="num"></div><div id="navTxt"></div><div id="navNext"></div></div>
     <div class="ov" id="fmini"><div id="fmClock" class="num"></div><div id="fmName"></div><div id="fmSub"></div>
       <button id="fmPlay"><span class="ic" data-ic="play"></span></button></div>
     <div class="ov" id="ovSpeed"><div id="spd" class="num">–</div><div id="spdU">km/h</div></div>
+    <div class="ov" id="navBot"><div id="navEta" class="num"></div><div id="navInfo"></div>
+      <button id="navVoice"><span class="ic" data-ic="sound"></span></button><button id="navEnd">Encerrar</button></div>
     <button class="mbtn" id="bMax"><span class="ic" data-ic="expand"></span></button>
     <button class="mbtn" id="bZin"><span class="ic" data-ic="plus"></span></button>
     <button class="mbtn" id="bZout"><span class="ic" data-ic="minus"></span></button>
     <button class="mbtn" id="bFollow"><span class="ic" data-ic="locate"></span></button>
     <div id="dest">
-      <div id="destHead"><input id="dq" type="search" placeholder="Endereço, lugar ou cidade" autocomplete="off" autocorrect="off"><button id="dGo">Ir</button></div>
+      <div id="destHead"><input id="dq" type="search" placeholder="Endereço ou lugar" autocomplete="off" autocorrect="off"><button id="dGo">Buscar</button></div>
       <div id="destList"></div>
-      <div id="destFoot"><button id="dClose">Fechar</button></div>
+      <div id="destFoot"><button id="dClose">Fechar</button><button id="dMaps">Mapas</button><button id="dStart">Iniciar ▸</button></div>
     </div>
   </div>
   <div id="side">
@@ -244,6 +267,13 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     <select id="sTiles"><option value="auto">Automático</option><option value="carto">CARTO</option>
       <option value="osm">OpenStreetMap (só claro)</option><option value="esri">Esri</option></select></label>
   <label class="srow">Seguir minha posição ao abrir <input type="checkbox" id="sFollow"></label>
+  <label class="srow">Voz na navegação <input type="checkbox" id="sVoice"></label>
+  <h3>Serviço de rotas</h3>
+  <p class="small">O iOS 9 não consegue buscar endereços nem calcular rotas sozinho. Um serviço grátis na sua conta Google faz a ponte.
+  Passo a passo: no computador, abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e siga as instruções do topo. Depois cole aqui o endereço gerado.</p>
+  <input class="srch" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off" style="width:100%;margin-top:6px;-webkit-box-sizing:border-box;box-sizing:border-box">
+  <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button>
+  <p class="small" id="proxyMsg"></p>
   <h3>Diagnóstico</h3>
   <p class="small" id="diag"></p>
   <h3>Dados</h3>
@@ -471,6 +501,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     }
     $('spd').textContent = kmh == null && !spdSmooth ? '–' : Math.round(spdSmooth);
     $('ovGps').textContent = 'GPS ' + (c.accuracy ? '±' + Math.round(c.accuracy) + ' m' : 'ok');
+    navOnPos(ll, spdSmooth, c.accuracy || 20);
     if (follow) {
       var z = spdSmooth > 80 ? 15 : (spdSmooth > 40 ? 16 : 17);
       map.setView(ll, map.getZoom() < 14 ? z : (Math.abs(map.getZoom() - z) >= 1 ? z : map.getZoom()), { animate: true });
@@ -511,51 +542,313 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     document.body.className = (c + (v ? f : '')).replace(/^\s+|\s+$/g, '').replace(/\s+/g, ' ');
   }
 
-  /* ---------- Navegação pelo app Mapas do iPad ----------
-     No iOS 9 os serviços abertos de busca de endereço e rota recusam a conexão (certificado).
-     O app Mapas usa os servidores da Apple, tem voz e curva a curva: a Central só entrega o destino. */
+  /* ---------- Rotas e navegação ----------
+     Busca de endereço: Nominatim (OpenStreetMap); reserva: Photon.
+     Rotas: Valhalla (instruções em português, até 3 caminhos); reserva: OSRM. */
+  function hav(a, b) {
+    var R = 6371000, d1 = (b[0] - a[0]) * Math.PI / 180, d2 = (b[1] - a[1]) * Math.PI / 180;
+    var x = Math.sin(d1 / 2) * Math.sin(d1 / 2) + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(d2 / 2) * Math.sin(d2 / 2);
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  function decodePoly(str, prec) {
+    var idx = 0, lat = 0, lng = 0, out = [], f = Math.pow(10, prec || 6);
+    while (idx < str.length) {
+      var b, shift = 0, res = 0;
+      do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lat += (res & 1) ? ~(res >> 1) : (res >> 1);
+      shift = 0; res = 0;
+      do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lng += (res & 1) ? ~(res >> 1) : (res >> 1);
+      out.push([lat / f, lng / f]);
+    }
+    return out;
+  }
+  function fmtKm(m) { return m < 950 ? (Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(m < 9950 ? 1 : 0).replace('.', ',') + ' km'; }
+  function fmtMin(sec) { var m = Math.max(1, Math.round(sec / 60)); return m >= 60 ? Math.floor(m / 60) + ' h ' + pad(m % 60) : m + ' min'; }
+  function clock(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  var VKIND = { 1: 'straight', 7: 'straight', 8: 'straight', 17: 'straight', 22: 'straight', 25: 'straight', 28: 'straight', 29: 'straight',
+    2: 'right', 10: 'right', 11: 'right', 3: 'left', 14: 'left', 15: 'left', 9: 'sright', 18: 'sright', 20: 'sright', 23: 'sright',
+    16: 'sleft', 19: 'sleft', 21: 'sleft', 24: 'sleft', 12: 'uturn', 13: 'uturn', 4: 'arrive', 5: 'arrive', 6: 'arrive', 26: 'round', 27: 'round' };
+  function prepRoute(r) {
+    var cum = [0], i;
+    for (i = 1; i < r.shape.length; i++) cum.push(cum[i - 1] + hav(r.shape[i - 1], r.shape[i]));
+    r.cum = cum; r.total = cum[cum.length - 1] || 1;
+    return r;
+  }
+  function parseValhalla(j) {
+    var trips = [], out = [], i;
+    if (j && j.trip) trips.push(j.trip);
+    if (j && j.alternates) for (i = 0; i < j.alternates.length; i++) if (j.alternates[i].trip) trips.push(j.alternates[i].trip);
+    for (i = 0; i < trips.length; i++) {
+      var leg = trips[i].legs && trips[i].legs[0]; if (!leg) continue;
+      var man = [], k, m, via = '', viaLen = 0;
+      for (k = 0; k < leg.maneuvers.length; k++) {
+        m = leg.maneuvers[k];
+        man.push({ txt: m.instruction, voice: m.verbal_pre_transition_instruction || m.instruction, kind: VKIND[m.type] || 'straight', idx: m.begin_shape_index });
+        if (m.street_names && m.length > viaLen) { viaLen = m.length; via = m.street_names[0]; }
+      }
+      out.push(prepRoute({ shape: decodePoly(leg.shape, 6), man: man, km: trips[i].summary.length, sec: trips[i].summary.time, via: via, src: 'Valhalla' }));
+    }
+    return out;
+  }
+  var OMOD = { 'right': ['right', 'Vire à direita'], 'left': ['left', 'Vire à esquerda'], 'slight right': ['sright', 'Mantenha-se à direita'],
+    'slight left': ['sleft', 'Mantenha-se à esquerda'], 'sharp right': ['right', 'Vire acentuadamente à direita'],
+    'sharp left': ['left', 'Vire acentuadamente à esquerda'], 'straight': ['straight', 'Siga em frente'], 'uturn': ['uturn', 'Faça o retorno'] };
+  function nearestIdx(shape, ll, from) {
+    var best = from || 0, bd = 1e12, i;
+    for (i = from || 0; i < shape.length; i++) { var d = hav(shape[i], ll); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  function parseOsrm(j) {
+    var out = [], i;
+    if (!j || !j.routes) return out;
+    for (i = 0; i < j.routes.length && i < 3; i++) {
+      var rt = j.routes[i], shape = decodePoly(rt.geometry, 6), man = [], last = 0, via = '', viaLen = 0, k, st, mm, name, kind, txt;
+      var steps = rt.legs[0].steps;
+      for (k = 0; k < steps.length; k++) {
+        st = steps[k]; mm = st.maneuver; name = st.name || '';
+        if (st.distance > viaLen && name) { viaLen = st.distance; via = name; }
+        if (mm.type === 'arrive') { kind = 'arrive'; txt = 'Você chegou ao destino'; }
+        else if (mm.type === 'depart') { kind = 'straight'; txt = 'Siga' + (name ? ' pela ' + name : ' em frente'); }
+        else if (mm.type === 'roundabout' || mm.type === 'rotary') { kind = 'round'; txt = 'Na rotatória, pegue a ' + (mm.exit || 1) + 'ª saída' + (name ? ' para a ' + name : ''); }
+        else { var om = OMOD[mm.modifier] || OMOD.straight; kind = om[0]; txt = om[1] + (name ? ' na ' + name : ''); }
+        last = nearestIdx(shape, [mm.location[1], mm.location[0]], last);
+        man.push({ txt: txt, voice: txt, kind: kind, idx: last });
+      }
+      out.push(prepRoute({ shape: shape, man: man, km: rt.distance / 1000, sec: rt.duration, via: via, src: 'OSRM' }));
+    }
+    return out;
+  }
+  // O iOS 9 recusa os certificados dos serviços abertos; o "serviço de rotas" (Google Apps Script
+  // na conta do usuário) faz a ponte. Sem ele, tenta direto (funciona em aparelhos mais novos).
+  function proxyUrl() { return (S.proxy || '').replace(/^\s+|\s+$/g, ''); }
+  function getRoutes(from, to, cb) {
+    if (proxyUrl()) {
+      jsonp(proxyUrl() + '?a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1], 30000, function (j, err) {
+        var r = [];
+        if (j && j.data) r = j.src === 'osrm' ? parseOsrm(j.data) : parseValhalla(j.data);
+        if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); }
+        else diag('route', 'Rotas: serviço de rotas falhou (' + (err || (j && j.error) || 'sem rota') + ').');
+        cb(r, err || (j && j.error));
+      });
+      return;
+    }
+    var q = { locations: [{ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }], costing: 'auto', alternates: 2,
+      directions_options: { language: 'pt-BR', units: 'kilometers' } };
+    xhrJSON('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 20000, function (j, err) {
+      var r = j ? parseValhalla(j) : [];
+      if (r.length) { netOk(); diag('route', 'Rotas: Valhalla direto ok.'); }
+      else diag('route', 'Rotas: Valhalla direto falhou (' + (err || 'sem rota') + '). Configure o serviço de rotas nos Ajustes.');
+      cb(r, err);
+    });
+  }
+  function geocode(q, cb) {
+    var c = pos || (map ? [map.getCenter().lat, map.getCenter().lng] : [-31.77, -52.34]);
+    if (proxyUrl()) {
+      jsonp(proxyUrl() + '?a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q), 30000, function (j, err) {
+        if (j && j.results) { netOk(); diag('geo', 'Busca de endereço: ok pelo serviço de rotas.'); cb(j.results); }
+        else { diag('geo', 'Busca: serviço de rotas falhou (' + (err || (j && j.error)) + ').'); cb(null, err || (j && j.error)); }
+      });
+      return;
+    }
+    var vb = (c[1] - 0.6) + ',' + (c[0] + 0.6) + ',' + (c[1] + 0.6) + ',' + (c[0] - 0.6);
+    xhrJSON('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR&viewbox=' + vb + '&q=' + encodeURIComponent(q), 15000, function (j, err) {
+      if (j && j.length != null) {
+        netOk(); diag('geo', 'Busca de endereço: direto ok.');
+        cb(j.map(function (r) { var p = String(r.display_name).split(', '); return { n: p[0], sub: p.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon }; }));
+        return;
+      }
+      diag('geo', 'Busca direta falhou (' + err + '). Configure o serviço de rotas nos Ajustes.');
+      cb(null, 'NOPROXY');
+    });
+  }
+
+  var destRes = [], destSel = null, routes = [], routeSel = 0, routeLayers = [], pinMk = null, nav = null;
+  function clearRouteDraw() {
+    for (var i = 0; i < routeLayers.length; i++) map.removeLayer(routeLayers[i]);
+    routeLayers = [];
+  }
+  function drawRoutes() {
+    clearRouteDraw();
+    var i, sel = null;
+    for (i = 0; i < routes.length; i++) {
+      if (i === routeSel) continue;
+      routeLayers.push(L.polyline(routes[i].shape, { color: '#8a8f98', weight: 6, opacity: 0.7, interactive: false }).addTo(map));
+    }
+    if (routes[routeSel]) {
+      routeLayers.push(L.polyline(routes[routeSel].shape, { color: '#0b3d91', weight: 10, opacity: 0.9, interactive: false }).addTo(map));
+      sel = L.polyline(routes[routeSel].shape, { color: '#3fa9f5', weight: 6, opacity: 1, interactive: false }).addTo(map);
+      routeLayers.push(sel);
+    }
+    return sel;
+  }
+  function setPin(ll) {
+    if (pinMk) map.removeLayer(pinMk);
+    pinMk = ll ? L.marker(ll, { icon: L.divIcon({ className: 'pin', iconSize: null }), interactive: false }).addTo(map) : null;
+  }
   function openDest() {
-    bodyFlag('dest', true); showRecents();
+    bodyFlag('dest', true);
+    if (!destSel) showRecents();
     setTimeout(function () { try { $('dq').focus(); } catch (e) {} }, 100);
   }
-  function closeDest() { bodyFlag('dest', false); $('dq').value = ''; try { $('dq').blur(); } catch (e) {} }
+  function closeDest(keep) {
+    bodyFlag('dest', false);
+    if (!keep) { routes = []; destSel = null; clearRouteDraw(); setPin(null); $('dStart').style.display = 'none'; $('dMaps').style.display = 'none'; $('dq').value = ''; }
+  }
   function recents() { return lsGet('cx_dest', []); }
-  var destRes = [];
   function showRecents() {
-    var r = recents(), html = '<div class="msg" style="padding:12px 14px 4px">A rota abre no app <b>Mapas</b> do iPad, com voz e curva a curva. ' +
-      'Para voltar à Central: dois toques no botão Home.</div>', i;
+    var r = recents(), html = '', i;
     destRes = r;
-    if (r.length) { html += '<div class="dsec">Recentes</div>'; for (i = 0; i < r.length; i++) html += '<div class="dr" data-d="' + i + '">' + esc(r[i].n) + (r[i].sub ? '<small>' + esc(r[i].sub) + '</small>' : '') + '</div>'; }
-    html += '<div class="msg" style="padding:14px">Dica: segure o dedo num ponto do mapa para ir até ele.</div>';
+    if (r.length) { html = '<div class="dsec">Recentes</div>'; for (i = 0; i < r.length; i++) html += '<div class="dr" data-d="' + i + '">' + esc(r[i].n) + '<small>' + esc(r[i].sub) + '</small></div>'; }
+    else html = '<div class="msg" style="padding:16px">Digite um endereço ou lugar e toque em Buscar.<br><br>Dica: segure o dedo no mapa para ir até um ponto.</div>';
     $('destList').innerHTML = html;
   }
-  function goMaps(d) {
-    var r = recents().filter(function (x) { return x.n !== d.n || x.q !== d.q; });
-    r.unshift(d); lsSet('cx_dest', r.slice(0, 10));
-    closeDest();
-    diag('route', 'Navegação: enviado ao app Mapas (' + d.n + ').');
-    // sem "saddr": o Mapas parte da localização atual
-    location.href = 'http://maps.apple.com/?dirflg=d&daddr=' + encodeURIComponent(d.q);
-  }
-  function goTyped() {
+  function doSearch() {
     var q = $('dq').value.replace(/^\s+|\s+$/g, '');
-    if (q) goMaps({ n: q, sub: '', q: q });
+    if (!q) { showRecents(); return; }
+    $('dq').blur();
+    $('destList').innerHTML = '<div class="msg" style="padding:16px">Buscando…</div>';
+    geocode(q, function (res, err) {
+      if (!res) {
+        $('destList').innerHTML = '<div class="msg" style="padding:16px">' + (err === 'NOPROXY' ?
+          'Neste iPad a busca dentro da Central precisa do <b>Serviço de rotas</b>. Veja o passo a passo em Ajustes.' :
+          'Não foi possível buscar (' + esc(err) + ').') + '</div>';
+        $('dMaps').style.display = 'block'; return;
+      }
+      destRes = res;
+      var html = '', i;
+      for (i = 0; i < res.length; i++) html += '<div class="dr" data-d="' + i + '">' + esc(res[i].n) + '<small>' + esc(res[i].sub) + '</small></div>';
+      $('destList').innerHTML = html || '<div class="msg" style="padding:16px">Nada encontrado. Tente incluir a cidade.</div>';
+    });
   }
+  function chooseDest(d) {
+    destSel = d; setPin([d.lat, d.lon]); $('dMaps').style.display = 'block';
+    var r = recents().filter(function (x) { return Math.abs(x.lat - d.lat) > 1e-4 || Math.abs(x.lon - d.lon) > 1e-4; });
+    r.unshift(d); lsSet('cx_dest', r.slice(0, 8));
+    var from = pos;
+    if (!from) { $('destList').innerHTML = '<div class="msg" style="padding:16px">Aguardando o GPS para calcular a rota…</div>'; waitGpsThen(function () { chooseDest(d); }); return; }
+    $('destList').innerHTML = '<div class="msg" style="padding:16px">Calculando rotas…</div>';
+    getRoutes(from, [d.lat, d.lon], function (rs, err) {
+      if (destSel !== d) return;
+      routes = rs; routeSel = 0;
+      if (!rs.length) { $('destList').innerHTML = '<div class="msg" style="padding:16px">Não foi possível calcular a rota (' + esc(err || 'sem caminho') + ').</div>'; return; }
+      renderRouteOpts();
+      setFollow(false);
+      var sel = drawRoutes();
+      if (sel) map.fitBounds(sel.getBounds(), { paddingTopLeft: [380, 30], paddingBottomRight: [30, 30] });
+    });
+  }
+  function renderRouteOpts() {
+    var html = '<div class="dsec">' + esc(destSel.n) + '</div>', i, r;
+    for (i = 0; i < routes.length; i++) {
+      r = routes[i];
+      html += '<div class="dr' + (i === routeSel ? ' sel' : '') + '" data-r="' + i + '"><span class="rt2 num">' + fmtMin(r.sec) + '</span> &nbsp;' +
+        fmtKm(r.km * 1000) + ' · chega ' + clock(new Date().getTime() + r.sec * 1000) + '<small>' + (r.via ? 'via ' + esc(r.via) : 'Rota ' + (i + 1)) + '</small></div>';
+    }
+    $('destList').innerHTML = html;
+    $('dStart').style.display = 'block';
+  }
+  var gpsWaiters = [];
+  function waitGpsThen(fn) { gpsWaiters.push(fn); }
   on($('ovSearch'), 'click', openDest);
-  on($('dGo'), 'click', goTyped);
-  on($('dq'), 'keydown', function (e) { if (e.keyCode === 13) goTyped(); });
-  on($('dClose'), 'click', closeDest);
+  on($('dGo'), 'click', doSearch);
+  on($('dq'), 'keydown', function (e) { if (e.keyCode === 13) doSearch(); });
+  on($('dClose'), 'click', function () { closeDest(false); });
   on($('destList'), 'click', function (e) {
     var t = e.target;
-    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-d') != null)) t = t.parentNode;
-    if (t && t !== this) goMaps(destRes[+t.getAttribute('data-d')]);
+    while (t && t !== this && !(t.getAttribute && (t.getAttribute('data-d') != null || t.getAttribute('data-r') != null))) t = t.parentNode;
+    if (!t || t === this) return;
+    if (t.getAttribute('data-d') != null) chooseDest(destRes[+t.getAttribute('data-d')]);
+    else { routeSel = +t.getAttribute('data-r'); renderRouteOpts(); drawRoutes(); }
   });
-  // segurar o dedo no mapa: ir até esse ponto pelo Mapas
-  function onLongPress(e) {
-    var ll = e.latlng.lat.toFixed(5) + ',' + e.latlng.lng.toFixed(5);
-    if (confirm('Abrir rota até este ponto no app Mapas?')) goMaps({ n: 'Ponto no mapa', sub: ll, q: ll });
+  on($('dStart'), 'click', function () { if (routes[routeSel]) startNav(routes[routeSel], destSel); });
+  // reserva: abrir no app Mapas do iPad (sai da Central)
+  on($('dMaps'), 'click', function () {
+    var q = destSel ? destSel.lat + ',' + destSel.lon : $('dq').value.replace(/^\s+|\s+$/g, '');
+    if (q) location.href = 'http://maps.apple.com/?dirflg=d&daddr=' + encodeURIComponent(q);
+  });
+
+  /* voz (síntese do próprio iPad, em português) */
+  function say(t) {
+    if (!S.voice || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try { var u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
-  function updVoiceBtn() {}
+  function updVoiceBtn() { $('navVoice').innerHTML = ic(S.voice ? 'sound' : 'mute'); }
+  on($('navVoice'), 'click', function () { S.voice = !S.voice; saveS(); $('sVoice').checked = S.voice; updVoiceBtn(); if (S.voice) say('Voz ligada'); });
+
+  function startNav(r, d) {
+    nav = { r: r, d: d, idx: 0, mi: 1, spoken: {}, off: 0, lastRe: 0, arrived: false };
+    closeDest(true);
+    clearRouteDraw();
+    routes = [r]; routeSel = 0; drawRoutes();
+    bodyFlag('nav', true);
+    setFollow(true);
+    if (pos) map.setView(pos, 17);
+    say('Iniciando rota. ' + (r.man[0] ? r.man[0].voice : ''));
+    if (pos) navOnPos(pos, 0, 20); else updNavUi(r.total, 0);
+  }
+  function endNav(msg) {
+    nav = null; bodyFlag('nav', false);
+    routes = []; destSel = null; clearRouteDraw(); setPin(null); $('dStart').style.display = 'none';
+    if (msg) diag('route', msg);
+  }
+  on($('navEnd'), 'click', function () { endNav(); });
+  function reroute() {
+    if (!nav || !pos) return;
+    nav.lastRe = new Date().getTime(); nav.off = 0;
+    $('navNext').textContent = 'Recalculando rota…';
+    say('Recalculando');
+    var d = nav.d;
+    getRoutes(pos, [d.lat, d.lon], function (rs) {
+      if (!nav || nav.d !== d || !rs.length) return;
+      nav.r = rs[0]; nav.idx = 0; nav.mi = 1; nav.spoken = {};
+      routes = [rs[0]]; routeSel = 0; drawRoutes();
+      navOnPos(pos, 0, 20);
+    });
+  }
+  function navOnPos(ll, kmh, acc) {
+    while (gpsWaiters.length) { var f = gpsWaiters.shift(); try { f(); } catch (e) {} }
+    if (!nav || nav.arrived) return;
+    var r = nav.r, sh = r.shape, i, best = nav.idx, bd = 1e12;
+    var from = Math.max(0, nav.idx - 5), to = Math.min(sh.length - 1, nav.idx + 150);
+    for (i = from; i <= to; i++) { var dd = hav(sh[i], ll); if (dd < bd) { bd = dd; best = i; } }
+    if (bd > 45 + Math.min(acc, 60)) {
+      nav.off++;
+      if (nav.off >= 3 && new Date().getTime() - nav.lastRe > 20000) { reroute(); return; }
+    } else { nav.off = 0; nav.idx = best; }
+    // próxima manobra
+    while (nav.mi < r.man.length - 1 && r.man[nav.mi].idx <= nav.idx) nav.mi++;
+    var m = r.man[nav.mi], distM = Math.max(0, r.cum[Math.min(m.idx, sh.length - 1)] - r.cum[nav.idx]);
+    var rem = Math.max(0, r.total - r.cum[nav.idx]);
+    if (rem < 35 && !nav.arrived) {
+      nav.arrived = true; say('Você chegou ao destino.');
+      $('navTxt').textContent = 'Você chegou ao destino'; $('navDist').textContent = '';
+      $('navIc').innerHTML = ic('arrive');
+      setTimeout(function () { if (nav && nav.arrived) endNav('Navegação: chegou ao destino.'); }, 8000);
+      return;
+    }
+    var k = nav.mi, low = m.kind === 'arrive' ? 'você chega ao destino.' : m.voice.charAt(0).toLowerCase() + m.voice.slice(1);
+    if (distM < 650 && distM > 350 && kmh > 55 && !nav.spoken[k + 'f']) { nav.spoken[k + 'f'] = 1; say('Em 500 metros, ' + low); }
+    else if (distM < 230 && distM > 70 && !nav.spoken[k + 'n']) { nav.spoken[k + 'n'] = 1; say('Em ' + (Math.round(distM / 50) * 50) + ' metros, ' + low); }
+    else if (distM <= 45 && m.kind !== 'arrive' && !nav.spoken[k + 'a']) { nav.spoken[k + 'a'] = 1; nav.spoken[k + 'n'] = 1; say(m.voice); }
+    updNavUi(rem, distM);
+  }
+  function updNavUi(rem, distM) {
+    var r = nav.r, m = r.man[nav.mi] || r.man[r.man.length - 1], nx = r.man[nav.mi + 1];
+    $('navIc').innerHTML = ic(m.kind);
+    $('navDist').textContent = fmtKm(distM);
+    $('navTxt').textContent = m.txt;
+    $('navNext').textContent = nx ? 'Depois: ' + nx.txt : '';
+    var secLeft = r.sec * rem / r.total;
+    $('navEta').textContent = clock(new Date().getTime() + secLeft * 1000);
+    $('navInfo').textContent = 'chegada · ' + fmtMin(secLeft) + ' · ' + fmtKm(rem);
+  }
+  // segurar o dedo no mapa: ir até esse ponto
+  function onLongPress(e) {
+    var d = { n: 'Ponto no mapa', sub: e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5), lat: e.latlng.lat, lon: e.latlng.lng };
+    openDest(); chooseDest(d);
+  }
 
   /* ---------- Player (rádios e podcasts) ---------- */
   var au = $('au'), now = null, wantPlay = false, triedHttp = false, stallSince = 0, pendingSeek = 0;
@@ -867,11 +1160,27 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   }
 
   /* ---------- Ajustes ---------- */
-  $('sMap').value = S.map; $('sFollow').checked = !!S.follow;
+  $('sMap').value = S.map; $('sFollow').checked = !!S.follow; $('sVoice').checked = !!S.voice;
+  on($('sVoice'), 'change', function () { S.voice = this.checked; saveS(); updVoiceBtn(); });
   on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(provAtual); });
   $('sTiles').value = S.tiles || 'auto';
   on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
+  $('sProxy').value = S.proxy || '';
+  function saveProxy() {
+    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '');
+    if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
+    S.proxy = v; saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; return true;
+  }
+  on($('bProxySave'), 'click', saveProxy);
+  on($('bProxyTest'), 'click', function () {
+    if (!saveProxy() || !S.proxy) return;
+    $('proxyMsg').textContent = 'Testando…';
+    jsonp(S.proxy + '?a=geo&q=' + encodeURIComponent('Mercado Público Pelotas'), 30000, function (j, err) {
+      $('proxyMsg').textContent = j && j.results ? '✓ Funcionando! (' + j.results.length + ' resultado(s) no teste)' :
+        '✗ Não respondeu (' + (err || (j && j.error) || '?') + '). Confira se a implantação está como “Qualquer pessoa”.';
+    });
+  });
   on($('bClrFav'), 'click', function () { if (confirm('Limpar todas as rádios favoritas?')) { lsSet('cx_favs', []); renderFavs(); } });
   on($('bClrPod'), 'click', function () { if (confirm('Limpar todos os podcasts assinados?')) { lsSet('cx_subs', []); if (cur === 'pod') renderSubs(); } });
 
@@ -889,7 +1198,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   if (last) { now = last; wantPlay = false; updPlayer(); setState('Toque ▶ para continuar'); }
   loadRadios();
   loadWx();
-  diag('ver', 'Central v1.3');
+  diag('ver', 'Central v1.4');
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>
