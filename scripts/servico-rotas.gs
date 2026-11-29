@@ -188,17 +188,24 @@ function weather(lat, lon) {
     '&hourly=precipitation_probability,precipitation,weather_code,wind_gusts_10m&forecast_hours=36' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum' +
     '&timezone=auto&forecast_days=5');
-  var city = '';
-  try {
-    var ck = 'c:' + rl + ',' + ro, c = cache.get(ck);
-    if (!c) {
-      var g = fetchJson('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=pt-BR&lat=' + rl + '&lon=' + ro);
+  // nome da cidade: usa a posição exata (o ponto arredondado pode cair na água) e tem busca reserva
+  var city = '', ck = 'c:' + rl + ',' + ro, c = cache.get(ck);
+  if (!c) {
+    try {
+      var g = fetchJson('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=pt-BR&lat=' + lat + '&lon=' + lon);
       var a = g.address || {};
       c = a.city || a.town || a.village || a.municipality || a.county || '';
-      cache.put(ck, c, 21600);
+    } catch (e1) {}
+    if (!c) {
+      try {
+        var ph = fetchJson('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon);
+        var pr = (ph.features && ph.features[0] && ph.features[0].properties) || {};
+        c = pr.city || pr.county || pr.name || '';
+      } catch (e3) {}
     }
-    city = c;
-  } catch (e1) {}
+    if (c) cache.put(ck, c, 21600);
+  }
+  city = c || '';
   var out = {
     city: city || 'Sua região', updated: Math.floor(Date.now() / 1000), source: 'open-meteo',
     current: { temperature_2m: j.current.temperature_2m, weather_code: j.current.weather_code, is_day: j.current.is_day },
