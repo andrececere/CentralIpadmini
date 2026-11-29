@@ -4,7 +4,7 @@
  * Por que existe: o iPad mini 1 (iOS 9) recusa os certificados dos serviços abertos de
  * busca de endereço e de rota. Ele aceita o Google. Então este script recebe o pedido
  * da Central, busca no OpenStreetMap (Nominatim/Photon) e nas rotas (Valhalla/OSRM)
- * e devolve o resultado para o iPad. Também lê feeds RSS de notícias (só texto).
+ * e devolve o resultado para o iPad. Também lê feeds RSS de notícias (só texto) e a previsão do tempo da sua cidade.
  *
  * Como instalar (uma vez só, de preferência no computador):
  *  1. Abra https://script.google.com e clique em "Novo projeto".
@@ -41,7 +41,8 @@ function doGet(e) {
     else if (p.a === 'geo') out = geocode(p.q || '', parseFloat(p.lat), parseFloat(p.lon));
     else if (p.a === 'route') out = route(+p.flat, +p.flon, +p.tlat, +p.tlon);
     else if (p.a === 'rss') out = rss((e.parameters && e.parameters.u) || [], +p.n || 25);
-    else out = { ok: true, servico: 'Central rotas', versao: 2 };
+    else if (p.a === 'wx') out = weather(parseFloat(p.lat), parseFloat(p.lon));
+    else out = { ok: true, servico: 'Central rotas', versao: 3 };
   } catch (err) {
     out = { error: String(err) };
   }
@@ -171,5 +172,38 @@ function parseFeed(txt) {
     if (sum === t) sum = '';
     out.push({ t: t, s: src, d: isNaN(d) ? 0 : d, r: sum });
   }
+  return out;
+}
+
+/* ---------- Tempo pela localização do aparelho ----------
+   Mesmo formato do weather.json do robô. Arredonda a posição (~5 km) e guarda 15 min no cache. */
+function weather(lat, lon) {
+  if (isNaN(lat) || isNaN(lon)) return { error: 'sem posição' };
+  var rl = Math.round(lat * 20) / 20, ro = Math.round(lon * 20) / 20;
+  var cache = CacheService.getScriptCache(), key = 'w:' + rl + ',' + ro;
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var j = fetchJson('https://api.open-meteo.com/v1/forecast?latitude=' + rl + '&longitude=' + ro +
+    '&current=temperature_2m,weather_code,is_day' +
+    '&hourly=precipitation_probability,precipitation,weather_code,wind_gusts_10m&forecast_hours=36' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum' +
+    '&timezone=auto&forecast_days=5');
+  var city = '';
+  try {
+    var ck = 'c:' + rl + ',' + ro, c = cache.get(ck);
+    if (!c) {
+      var g = fetchJson('https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=pt-BR&lat=' + rl + '&lon=' + ro);
+      var a = g.address || {};
+      c = a.city || a.town || a.village || a.municipality || a.county || '';
+      cache.put(ck, c, 21600);
+    }
+    city = c;
+  } catch (e1) {}
+  var out = {
+    city: city || 'Sua região', updated: Math.floor(Date.now() / 1000), source: 'open-meteo',
+    current: { temperature_2m: j.current.temperature_2m, weather_code: j.current.weather_code, is_day: j.current.is_day },
+    hourly: j.hourly, daily: j.daily
+  };
+  try { cache.put(key, JSON.stringify(out), 900); } catch (e2) {}
   return out;
 }

@@ -1,11 +1,74 @@
-# Central para iPad mini
+# Central — multimídia leve para tablets antigos
 
-Central multimídia leve para o iPad mini 1ª geração (iOS 9.3.5), para usar no carro.
+Transforma um iPad antigo (feito e testado num **iPad mini de 1ª geração, iOS 9.3.5**) numa central para o carro:
+mapa com GPS e navegação, rádios, podcasts, notícias e tempo. É um site comum, sem instalação e sem bibliotecas pesadas.
 
-- Mapa com GPS e velocidade (Leaflet local + mapas CARTO/OpenStreetMap)
-- Rádios ao vivo com busca (catálogo do Radio Browser, atualizado todo dia pelo GitHub Actions)
-- Podcasts com busca (catálogo da Apple), assinaturas e "continuar de onde parou"
-- Relógio, tempo e alertas (lê o weather.json do PortaRetratoIpadmini)
-- Só JavaScript ES5, sem bibliotecas externas além do Leaflet 1.7.1 incluído no repositório
+**Abrir no tablet:** https://andrececere.github.io/CentralIpadmini/
 
-Abrir no iPad: https://andrececere.github.io/CentralIpadmini/
+Depois, no Safari: **Compartilhar → Adicionar à Tela de Início** para abrir em tela cheia.
+
+## O que funciona logo de cara (sem configurar nada)
+
+- 🗺 Mapa com sua posição e velocímetro (precisa de iPad com GPS, como os modelos com chip de celular)
+- 📻 Rádios ao vivo, com busca e favoritas (mais de 1.500 rádios brasileiras)
+- 🎙 Podcasts, com busca, assinaturas e “continuar de onde parou”
+- 🌗 Tema claro, escuro ou automático (pelo pôr do sol)
+- 🌤 Tempo e alertas de **Pelotas/RS** (padrão do projeto)
+
+## O que precisa de um serviço seu (gratuito)
+
+- 🧭 **Busca de endereço e navegação curva a curva**, com voz
+- 📰 **Notícias** (RSS, só texto)
+- 🌤 **Tempo da sua cidade** (em vez de Pelotas)
+
+Tablets antigos não conseguem acessar esses serviços sozinhos, porque recusam os certificados de segurança atuais.
+A solução é uma “ponte” gratuita na **sua própria conta Google** (Google Apps Script). Cada pessoa cria a sua: assim
+ninguém usa a conta de ninguém.
+
+### Passo a passo (uns 5 minutos, de preferência no computador)
+
+1. Abra o arquivo [`scripts/servico-rotas.gs`](scripts/servico-rotas.gs) deste repositório e copie **todo** o texto.
+2. Acesse **https://script.google.com** → **Novo projeto** → apague o que houver no editor, cole e salve.
+3. Clique na **engrenagem (Configurações do projeto)** → **Propriedades do script** → **Adicionar propriedade**:
+   - Propriedade: `CHAVE`
+   - Valor: uma senha curta sua (ex.: 8 letras e números) → **Salvar**
+4. Clique em **Implantar → Nova implantação** → engrenagem → **App da Web**:
+   - Executar como: **Eu**
+   - Quem pode acessar: **Qualquer pessoa**
+   - **Implantar** e autorize. Se aparecer “O Google não verificou este app”: **Avançado → Acessar** (o app é seu).
+5. Copie o **URL do app da Web** (começa com `https://script.google.com/macros/s/`).
+6. Na Central: **Ajustes → Avançado → Serviço de rotas, notícias e tempo** → cole o endereço e a sua chave →
+   **Salvar** → **Testar**. Deve aparecer “✓ Funcionando”.
+
+**Dica:** se configurou num computador, toque em **Gerar link** e abra esse link no tablet (por exemplo, enviando
+para você mesmo por e-mail): ele já fica configurado, sem digitar endereços longos. O link contém a sua chave — não publique.
+
+### É seguro?
+
+- O script só recebe a permissão de **“conectar a serviços externos”**: não tem acesso ao seu e-mail, Drive ou fotos.
+- Sem a sua **CHAVE**, ele responde “acesso negado”. Há também um limite de pedidos por minuto.
+- A chave fica só nas configurações do seu projeto no Google e no seu tablet — nunca no GitHub.
+- Para trocar a chave: Configurações do projeto → Propriedades do script → mude `CHAVE` e atualize no tablet.
+
+## Dicas de uso
+
+- Ajustes do iPad → Geral → **Bloqueio Automático → Nunca**, para a tela não apagar no carro.
+- Segure o dedo num ponto do mapa para traçar rota até ele.
+- O volume é pelos botões do tablet.
+- YouTube e apps de música não funcionam no iOS 9; por isso a Central usa rádios e podcasts.
+
+## Versões de reserva
+
+Se algo der errado numa atualização, a última versão estável fica disponível em
+https://andrececere.github.io/CentralIpadmini/versao-1.8/
+
+## Créditos
+
+Criada por **André** — Instagram [@andrececere](https://instagram.com/andrececere).
+
+Dados e serviços: mapas © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), CARTO e Esri ·
+rotas Valhalla/OSRM (FOSSGIS) · busca Nominatim/Photon · rádios [Radio Browser](https://www.radio-browser.info) ·
+podcasts Apple · tempo Open-Meteo e MET Norway · alertas INMET · notícias de cada veículo de origem · mapa com [Leaflet](https://leafletjs.com).
+
+Projeto pessoal e sem fins lucrativos. Os serviços gratuitos usados têm regras próprias de uso; para uso comercial,
+seria preciso contratar planos adequados.

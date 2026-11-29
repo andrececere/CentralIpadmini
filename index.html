@@ -196,6 +196,11 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .sin .small{margin-bottom:8px}
 .wide{width:100%;-webkit-box-sizing:border-box;box-sizing:border-box;margin:4px 0}
 .danger{color:#ff453a}
+.steps{margin:8px 0 10px;padding-left:22px;font-size:14px;color:#c8c8cc;line-height:1.5}
+.steps li{margin-bottom:6px}
+.light .steps{color:#3a3d43}
+.help{display:block;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#1d2b45;color:#cfe0ff;font-size:14px;line-height:1.45}
+.light .help{background:#e3ecfb;color:#1d3d75}
 .sfoot{font-size:12px;color:#77777c;margin:8px 16px 0;line-height:1.5}
 .small{font-size:14px;color:#999;line-height:1.5}
 .btn{display:inline-block;background:#333;font-size:16px;padding:12px 18px;border-radius:10px;margin:6px 6px 0 0}
@@ -383,16 +388,24 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 
   <div class="sh">Avançado</div>
   <div class="grp">
-    <div class="srow tap" id="proxyToggle">Serviço de rotas e notícias<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
+    <div class="srow tap" id="proxyToggle">Serviço de rotas, notícias e tempo<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
     <div id="proxyBox" class="sin" style="display:none">
-      <div class="small">É uma ponte gratuita na sua conta Google: o iOS 9 não consegue acessar sozinho os serviços de endereço, rota e notícias,
-      então a Central pede ao Google, que busca para ela. <b>Já está configurado — não precisa mexer.</b>
-      Só troque o endereço se criar um serviço novo (instruções em github.com/andrececere/CentralIpadmini → scripts → servico-rotas.gs).</div>
+      <div class="small">Rotas, notícias e o tempo da sua cidade usam um <b>serviço gratuito na sua própria conta Google</b>
+      (o iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte). Cada pessoa cria o seu — leva uns 5 minutos, de preferência no computador:</div>
+      <ol class="steps">
+        <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie todo o texto.</li>
+        <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o que houver, cole e salve.</li>
+        <li><b>Configurações do projeto</b> (engrenagem) → <b>Propriedades do script</b> → adicione <b>CHAVE</b> com uma senha curta sua (ex.: 8 letras e números).</li>
+        <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize (em “app não verificado”: Avançado → Acessar).</li>
+        <li>Copie o <b>URL do app da Web</b>, cole abaixo junto com a sua chave e toque em <b>Testar</b>.</li>
+      </ol>
+      <div class="small">Já configurou num computador? Preencha lá e toque em <b>Gerar link</b>: abrindo o link no tablet, ele fica configurado sem digitar.</div>
       <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
       <div class="small" style="margin-top:8px">Chave de acesso (protege o serviço; fica só neste iPad):</div>
       <input class="srch wide" id="sKey" type="text" placeholder="chave" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-      <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button>
+      <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button><button class="btn" id="bProxyLink">Gerar link</button>
       <div class="small" id="proxyMsg"></div>
+      <input class="srch wide" id="proxyLink" type="text" readonly style="display:none">
     </div>
     <div class="srow tap" id="diagToggle">Diagnóstico<span class="chev">›</span></div>
     <div id="diagBox" class="sin" style="display:none"><div class="small" id="diag"></div></div>
@@ -547,8 +560,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   if (!S.theme) S.theme = 'auto';
   if (!S.map) S.map = 'auto';
   (function () {
-    var m = /[#&]chave=([A-Za-z0-9]+)/.exec(location.hash || '');
-    if (m) { S.key = m[1]; saveS(); try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; } }
+    var h = location.hash || '', m = /[#&]chave=([A-Za-z0-9]+)/.exec(h), u = /[#&]servico=([^&]+)/.exec(h);
+    if (u) { try { var su = decodeURIComponent(u[1]); if (/^https:\/\/script\.google(usercontent)?\.com\//.test(su)) S.proxy = su; } catch (e) {} }
+    if (m) S.key = m[1];
+    if (m || u) { saveS(); try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; } }
   })();
   var themeNow = null;
   function sunHours(d, lat, lon) {
@@ -674,7 +689,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     }
     if (kmh != null) { spdSmooth = spdSmooth * 0.5 + kmh * 0.5; if (spdSmooth < 3) spdSmooth = 0; }
     prevFix = { ll: ll, t: now };
+    var firstFix = !pos;
     pos = ll; lastFix = new Date().getTime();
+    if (firstFix && hav(ll, ROBO) > 60000) setTimeout(loadWx, 500);
     car.setLatLng(ll);
     var el = car.getElement ? car.getElement() : car._icon;
     if (el) {
@@ -808,6 +825,14 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   function proxyUrl() { return (S.proxy || '').replace(/^\s+|\s+$/g, ''); }
   // chave de acesso do serviço: fica só neste aparelho (não vai para o GitHub)
   function svc(q) { return proxyUrl() + '?k=' + encodeURIComponent(S.key || '') + '&' + q; }
+  // leva o usuário direto ao passo a passo do serviço
+  function openSetup() {
+    show('set');
+    $('proxyBox').style.display = 'block';
+    var ch = $('proxyToggle').querySelector('.chev'); if (ch) ch.textContent = '⌄';
+    setTimeout(function () { try { $('setBox').scrollTop = $('proxyToggle').offsetTop - 20; } catch (e) {} }, 60);
+  }
+  var HELP_TXT = 'Rotas e notícias usam um serviço gratuito na sua conta Google. <b>Toque aqui para ver como configurar</b> (uns 5 minutos).';
   function svcErr(j, err) {
     var e = err || (j && j.error) || '';
     return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : e;
@@ -834,6 +859,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   }
   function geocode(q, cb) {
     var c = pos || (map ? [map.getCenter().lat, map.getCenter().lng] : [-31.77, -52.34]);
+    if (proxyUrl() && !S.key) { diag('geo', 'Busca: serviço sem chave de acesso.'); cb(null, 'NOPROXY'); return; }
     if (proxyUrl()) {
       jsonp(svc('a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q)), 30000, function (j, err) {
         if (j && j.results) { netOk(); diag('geo', 'Busca de endereço: ok pelo serviço de rotas.'); cb(j.results); }
@@ -900,9 +926,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     $('destList').innerHTML = '<div class="msg" style="padding:16px">Buscando…</div>';
     geocode(q, function (res, err) {
       if (!res) {
-        $('destList').innerHTML = '<div class="msg" style="padding:16px">' + (err === 'NOPROXY' ?
-          'Neste iPad a busca dentro da Central precisa do <b>Serviço de rotas</b>. Veja o passo a passo em Ajustes.' :
-          'Não foi possível buscar (' + esc(err) + ').') + '</div>';
+        var needSetup = err === 'NOPROXY' || /chave de acesso/.test(err || '');
+        $('destList').innerHTML = '<div class="msg" style="padding:16px">' + (needSetup ? '' : 'Não foi possível buscar (' + esc(err) + ').') +
+          (needSetup ? '<a class="help" id="dHelp">' + HELP_TXT + '</a>' : '') + '</div>';
+        var hb = $('dHelp'); if (hb) on(hb, 'click', function () { closeDest(false); openSetup(); });
         $('dMaps').style.display = 'block'; return;
       }
       destRes = res;
@@ -921,7 +948,13 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     getRoutes(from, [d.lat, d.lon], function (rs, err) {
       if (destSel !== d) return;
       routes = rs; routeSel = 0;
-      if (!rs.length) { $('destList').innerHTML = '<div class="msg" style="padding:16px">Não foi possível calcular a rota (' + esc(err || 'sem caminho') + ').</div>'; return; }
+      if (!rs.length) {
+        if (!svcReady() || /chave de acesso/.test(err || '')) {
+          $('destList').innerHTML = '<div class="msg" style="padding:16px"><a class="help" id="dHelp">' + HELP_TXT + '</a></div>';
+          on($('dHelp'), 'click', function () { closeDest(false); openSetup(); });
+        } else $('destList').innerHTML = '<div class="msg" style="padding:16px">Não foi possível calcular a rota (' + esc(err || 'sem caminho') + ').</div>';
+        return;
+      }
       renderRouteOpts();
       setFollow(false);
       var sel = drawRoutes();
@@ -1324,10 +1357,28 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   /* ---------- Tempo (mesmo arquivo do porta-retrato) ---------- */
   var WMO = { 0: '☀️', 1: '🌤', 2: '⛅', 3: '☁️', 45: '🌫', 48: '🌫', 51: '🌦', 53: '🌦', 55: '🌦', 61: '🌧', 63: '🌧', 65: '🌧', 80: '🌦', 81: '🌧', 82: '⛈', 95: '⛈', 96: '⛈', 99: '⛈' };
   var WTX = { 0: 'Céu limpo', 1: 'Poucas nuvens', 2: 'Parcialmente nublado', 3: 'Nublado', 45: 'Neblina', 48: 'Neblina', 51: 'Garoa', 53: 'Garoa', 55: 'Garoa forte', 61: 'Chuva fraca', 63: 'Chuva', 65: 'Chuva forte', 80: 'Pancadas', 81: 'Pancadas', 82: 'Pancadas fortes', 95: 'Trovoadas', 96: 'Trovoadas', 99: 'Trovoadas' };
+  // Tempo: perto de Pelotas usa o arquivo do robô (com alertas do INMET);
+  // longe dali, e com o serviço configurado, pede a previsão da posição atual ao serviço.
+  var ROBO = [-31.7654, -52.3376], wxTimer = null, wxFar = false;
+  function svcReady() { return !!(proxyUrl() && S.key); }
   function loadWx() {
+    clearTimeout(wxTimer);
+    wxFar = !!(pos && hav(pos, ROBO) > 60000);
+    if (wxFar && svcReady()) {
+      jsonp(svc('a=wx&lat=' + pos[0].toFixed(3) + '&lon=' + pos[1].toFixed(3)), 30000, function (j, err) {
+        if (j && j.current) { wxTimer = setTimeout(loadWx, 15 * 60000); renderWxData(j, 'serviço, pela sua posição'); }
+        else { diag('wx', 'Tempo pelo serviço falhou (' + svcErr(j, err) + '); usando Pelotas.'); loadWxFile(); }
+      });
+    } else loadWxFile();
+  }
+  function loadWxFile() {
     xhrJSON('/PortaRetratoIpadmini/weather.json?t=' + new Date().getTime(), 15000, function (j, err) {
-      setTimeout(loadWx, (j ? 15 : 3) * 60000);
+      wxTimer = setTimeout(loadWx, (j ? 15 : 3) * 60000);
       if (!j || !j.current) { diag('wx', 'Tempo: ' + err + '.'); if (!$('wxT').textContent) $('wxD').textContent = 'Tempo indisponível'; return; }
+      renderWxData(j, wxFar ? 'Pelotas — configure o serviço para ver a sua cidade' : 'robô do GitHub');
+    });
+  }
+  function renderWxData(j, src) {
       netOk();
       var c = j.current, code = c.weather_code, d = j.daily || {}, mx = d.temperature_2m_max ? d.temperature_2m_max[0] : null, mn = d.temperature_2m_min ? d.temperature_2m_min[0] : null;
       $('wxI').textContent = code <= 1 && !c.is_day ? '🌙' : (WMO[code] || '🌡');
@@ -1345,8 +1396,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       }
       $('wxA').textContent = a || 'Sem alertas de tempo para a região';
       $('wxA').className = a ? '' : 'calm';
-      diag('wx', 'Tempo: ok (' + (j.city || '') + ').');
-    });
+      diag('wx', 'Tempo: ok — ' + (j.city || '') + ' (' + src + ').');
   }
 
 
@@ -1408,12 +1458,17 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     var urls = feedUrls();
     if (!S.news) return;
     if (!urls.length) { news = []; $('newsList').innerHTML = '<div class="small">Escolha as fontes em Ajustes → Notícias.</div>'; return; }
-    if (!proxyUrl()) { $('newsList').innerHTML = '<div class="small">As notícias precisam do Serviço de rotas (Ajustes).</div>'; return; }
+    if (!svcReady()) { $('newsList').innerHTML = '<a class="help" id="nHelp">' + HELP_TXT + '</a>'; on($('nHelp'), 'click', openSetup); return; }
     var q = '', i;
     for (i = 0; i < urls.length; i++) q += '&u=' + encodeURIComponent(urls[i]);
     jsonp(svc('a=rss&n=30' + q), 40000, function (j, err) {
       newsTimer = setTimeout(loadNews, (j && j.items ? 20 : 5) * 60000);
-      if (!j || !j.items) { diag('news', 'Notícias: ' + (svcErr(j, err) || 'falhou') + '.'); if (!news.length) $('newsList').innerHTML = '<div class="small">Notícias indisponíveis no momento.</div>'; return; }
+      if (!j || !j.items) {
+        var se = svcErr(j, err); diag('news', 'Notícias: ' + (se || 'falhou') + '.');
+        if (/chave de acesso/.test(se)) { $('newsList').innerHTML = '<a class="help" id="nHelp">' + HELP_TXT + '</a>'; on($('nHelp'), 'click', openSetup); }
+        else if (!news.length) $('newsList').innerHTML = '<div class="small">Notícias indisponíveis no momento.</div>';
+        return;
+      }
       netOk();
       var seen = {}, out = [], k, key;
       for (k = 0; k < j.items.length; k++) { key = norm(j.items[k].t).slice(0, 60); if (!seen[key]) { seen[key] = 1; out.push(j.items[k]); } }
@@ -1489,16 +1544,24 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   $('sTiles').value = S.tiles || 'auto';
   on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
-  $('sProxy').value = S.proxy || '';
+  // quem ainda não tem chave vê o campo vazio (para colar o endereço do próprio serviço)
+  $('sProxy').value = S.key ? (S.proxy || '') : '';
   $('sKey').value = S.key || '';
-  function updProxyState(t) { $('proxyState').textContent = t || (proxyUrl() ? 'Configurado' : 'Não configurado'); }
+  function updProxyState(t) { $('proxyState').textContent = t || (svcReady() ? 'Configurado' : 'Não configurado'); }
   updProxyState();
   function saveProxy() {
-    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '');
+    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '') || PROXY_PADRAO;
     if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
     S.proxy = v; S.key = $('sKey').value.replace(/\s/g, ''); saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
   }
   on($('bProxySave'), 'click', saveProxy);
+  on($('bProxyLink'), 'click', function () {
+    if (!saveProxy() || !svcReady()) { $('proxyMsg').textContent = 'Preencha o endereço e a chave primeiro.'; return; }
+    var l = location.protocol + '//' + location.host + location.pathname + '#servico=' + encodeURIComponent(S.proxy) + '&chave=' + encodeURIComponent(S.key);
+    var el = $('proxyLink'); el.value = l; el.style.display = 'block';
+    try { el.focus(); el.select(); el.setSelectionRange(0, 9999); } catch (e) {}
+    $('proxyMsg').textContent = 'Copie o link abaixo e abra no tablet (ex.: envie por e-mail). Ele contém a sua chave: não publique.';
+  });
   on($('bProxyTest'), 'click', function () {
     if (!saveProxy() || !S.proxy) return;
     $('proxyMsg').textContent = 'Testando…';
@@ -1526,7 +1589,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v1.8'); $('verTxt').textContent = 'versão 1.8';
+  diag('ver', 'Central v1.9'); $('verTxt').textContent = 'versão 1.9';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>
