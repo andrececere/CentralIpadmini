@@ -121,7 +121,22 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .pc .ic{width:24px;height:24px}
 #bPlay{width:68px;height:68px;border-radius:34px;background:#fff;color:#000}
 #bPlay .ic{width:28px;height:28px}
-#favCard{position:absolute;left:0;right:0;top:348px;bottom:0;margin:0}
+#favCard{position:absolute;left:0;right:0;top:348px;height:118px;margin:0;padding-bottom:0}
+#newsCard{position:absolute;left:0;right:0;top:474px;bottom:0;margin:0;padding:12px 0 0}
+#newsCard .ctitle{padding:0 16px}
+#newsAge{float:right;text-transform:none;letter-spacing:0}
+#newsList{position:absolute;top:34px;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:0 16px}
+.nw{padding:8px 0 9px;border-top:1px solid #222}
+.nw:first-child{border-top:0}
+.nwT{font-size:15px;line-height:1.3;max-height:39px;overflow:hidden}
+.nwM{font-size:12px;color:#8a8a8a;margin-top:3px}
+.nwR{display:none;font-size:13px;color:#bbb;line-height:1.4;margin-top:5px}
+.nw.open .nwT{max-height:none}
+.nw.open .nwR{display:block}
+.fgrp{font-size:12px;color:#777;margin:12px 0 2px}
+.frow{display:block;padding:9px 0;border-bottom:1px solid #1d1d1d;font-size:16px;overflow:hidden}
+.frow input{float:right;width:22px;height:22px;margin:0}
+.frow button{float:right;background:#444;border-radius:8px;padding:5px 10px;font-size:14px}
 #favGrid{overflow:hidden}
 .fav{float:left;width:25%;text-align:center;margin-bottom:10px;font-size:12px;color:#ddd}
 .fav .fi{width:58px;height:58px;border-radius:14px;margin:0 auto 4px;background:#333;background-size:cover;
@@ -171,7 +186,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 @media (orientation: portrait) {
   #mapWrap{right:8px;bottom:50%}
   #side{top:50%;left:8px;width:auto;margin-top:8px}
-  #favCard{top:348px;bottom:0}
+  #favCard{top:348px}
+  #newsCard{display:none}
 }
 </style>
 </head>
@@ -229,6 +245,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       <div class="ctitle">Rádios favoritas</div>
       <div id="favGrid"></div>
     </div>
+    <div class="card" id="newsCard">
+      <div class="ctitle">Notícias <span id="newsAge"></span></div>
+      <div id="newsList"><div class="small">Carregando…</div></div>
+    </div>
   </div>
 </div>
 
@@ -268,6 +288,13 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       <option value="osm">OpenStreetMap (só claro)</option><option value="esri">Esri</option></select></label>
   <label class="srow">Seguir minha posição ao abrir <input type="checkbox" id="sFollow"></label>
   <label class="srow">Voz na navegação <input type="checkbox" id="sVoice"></label>
+  <h3>Notícias</h3>
+  <label class="srow">Mostrar notícias <input type="checkbox" id="sNews"></label>
+  <div id="feedList"></div>
+  <p class="small" style="margin-top:12px">Adicionar outra fonte (endereço do RSS):</p>
+  <input class="srch" id="feedUrl" type="url" placeholder="https://site.com.br/feed/" autocomplete="off" autocorrect="off" autocapitalize="off" style="width:100%;-webkit-box-sizing:border-box;box-sizing:border-box">
+  <button class="btn" id="bFeedAdd">Testar e adicionar</button>
+  <p class="small" id="feedMsg"></p>
   <h3>Serviço de rotas</h3>
   <p class="small">O iOS 9 não consegue buscar endereços nem calcular rotas sozinho. Um serviço grátis na sua conta Google faz a ponte.
   Passo a passo: no computador, abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e siga as instruções do topo. Depois cole aqui o endereço gerado.</p>
@@ -403,7 +430,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   // impede a página de "quicar", mas deixa as listas rolarem
   on(document, 'touchmove', function (e) {
     var t = e.target;
-    while (t && t !== document.body) { if (t.className && /(^| )(list)( |$)/.test(t.className) || t.id === 'setBox') return; t = t.parentNode; }
+    while (t && t !== document.body) { if (t.className && /(^| )(list)( |$)/.test(t.className) || t.id === 'setBox' || t.id === 'newsList') return; t = t.parentNode; }
     if (!(e.target.id === 'map' || isInMap(e.target))) e.preventDefault();
   });
   function isInMap(t) { while (t) { if (t.id === 'mapWrap') return true; t = t.parentNode; } return false; }
@@ -1036,7 +1063,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   });
   function renderFavs() {
     var f = favs(), html = '', i;
-    for (i = 0; i < f.length && i < 8; i++)
+    for (i = 0; i < f.length && i < 4; i++)
       html += '<div class="fav" data-k="' + i + '"><div class="fi" data-logo="' + esc(f[i][3]) + '">' + esc(initials(f[i][1]).toUpperCase()) + '</div><div class="fn">' + esc(f[i][1]) + '</div></div>';
     if (!f.length) html = '<div class="small">Toque no botão vermelho (rádios), busque e marque a ★ para elas aparecerem aqui.</div>';
     $('favGrid').innerHTML = html; lazyLogos($('favGrid'));
@@ -1162,6 +1189,127 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     });
   }
 
+
+  /* ---------- Notícias (RSS via serviço do Google; só texto, sem abrir matérias) ---------- */
+  // Fontes testadas em 29/11/2026: todas responderam com notícias do dia.
+  var FEEDS = [
+    ['Geral', 'g1', 'g1', 'https://g1.globo.com/rss/g1/'],
+    ['Geral', 'folha', 'Folha', 'https://feeds.folha.uol.com.br/emcimadahora/rss091.xml'],
+    ['Geral', 'cnn', 'CNN Brasil', 'https://www.cnnbrasil.com.br/feed/'],
+    ['Geral', 'bbc', 'BBC Brasil', 'https://feeds.bbci.co.uk/portuguese/rss.xml'],
+    ['Geral', 'agbr', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml'],
+    ['Geral', 'poder', 'Poder360', 'https://www.poder360.com.br/feed/'],
+    ['Geral', 'nexo', 'Nexo', 'https://www.nexojornal.com.br/rss.xml'],
+    ['Rio Grande do Sul', 'g1rs', 'g1 RS', 'https://g1.globo.com/rss/g1/rs/rio-grande-do-sul/'],
+    ['Rio Grande do Sul', 'sul21', 'Sul21', 'https://sul21.com.br/feed/'],
+    ['Esporte', 'ge', 'ge', 'https://ge.globo.com/rss/ge/'],
+    ['Esporte', 'gers', 'ge RS (Grêmio, Inter…)', 'https://ge.globo.com/rss/ge/rs/'],
+    ['Economia', 'info', 'InfoMoney', 'https://www.infomoney.com.br/feed/'],
+    ['Economia', 'g1eco', 'g1 Economia', 'https://g1.globo.com/rss/g1/economia/'],
+    ['Economia', 'agro', 'g1 Agronegócios', 'https://g1.globo.com/rss/g1/economia/agronegocios/'],
+    ['Tecnologia', 'tecno', 'Tecnoblog', 'https://tecnoblog.net/feed/'],
+    ['Tecnologia', 'olhar', 'Olhar Digital', 'https://olhardigital.com.br/feed/'],
+    ['Tecnologia', 'ctech', 'Canaltech', 'https://canaltech.com.br/rss/'],
+    ['Tecnologia', 'g1tec', 'g1 Tecnologia', 'https://g1.globo.com/rss/g1/tecnologia/'],
+    ['Cultura', 'pop', 'g1 Pop & Arte', 'https://g1.globo.com/rss/g1/pop-arte/']
+  ];
+  if (S.news == null) S.news = true;
+  if (!S.feeds) S.feeds = ['g1', 'g1rs', 'folha', 'bbc', 'gers'];
+  if (!S.feedsX) S.feedsX = [];
+  var news = [], newsAt = 0, newsTimer = null;
+  function feedUrls() {
+    var u = [], i;
+    for (i = 0; i < FEEDS.length; i++) if (S.feeds.indexOf(FEEDS[i][1]) >= 0) u.push(FEEDS[i][3]);
+    for (i = 0; i < S.feedsX.length; i++) u.push(S.feedsX[i].u);
+    return u.slice(0, 12);
+  }
+  function ago(ms) {
+    var m = Math.round((new Date().getTime() - ms) / 60000);
+    if (!ms || m < 0) return '';
+    if (m < 1) return 'agora';
+    if (m < 60) return 'há ' + m + ' min';
+    var h = Math.floor(m / 60);
+    return h < 24 ? 'há ' + h + ' h' : 'há ' + Math.floor(h / 24) + ' d';
+  }
+  function shortSrc(s) { return String(s || '').replace(/\s*[-|>].*$/, '').replace(/^Feed .*$/, 'Agência Brasil').slice(0, 22); }
+  function renderNews() {
+    var box = $('newsList');
+    if (!news.length) return;
+    var html = '', i, n = Math.min(news.length, 14);
+    for (i = 0; i < n; i++)
+      html += '<div class="nw" data-n="' + i + '"><div class="nwT">' + esc(news[i].t) + '</div><div class="nwM">' + esc(shortSrc(news[i].s)) +
+        (news[i].d ? ' · ' + ago(news[i].d) : '') + '</div>' + (news[i].r ? '<div class="nwR">' + esc(news[i].r) + '</div>' : '') + '</div>';
+    box.innerHTML = html;
+    $('newsAge').textContent = newsAt ? ago(newsAt).replace('agora', 'atualizado agora') : '';
+  }
+  function loadNews() {
+    clearTimeout(newsTimer);
+    $('newsCard').style.visibility = S.news ? 'visible' : 'hidden';
+    var urls = feedUrls();
+    if (!S.news) return;
+    if (!urls.length) { news = []; $('newsList').innerHTML = '<div class="small">Escolha as fontes em Ajustes → Notícias.</div>'; return; }
+    if (!proxyUrl()) { $('newsList').innerHTML = '<div class="small">As notícias precisam do Serviço de rotas (Ajustes).</div>'; return; }
+    var q = '', i;
+    for (i = 0; i < urls.length; i++) q += '&u=' + encodeURIComponent(urls[i]);
+    jsonp(proxyUrl() + '?a=rss&n=30' + q, 40000, function (j, err) {
+      newsTimer = setTimeout(loadNews, (j && j.items ? 20 : 5) * 60000);
+      if (!j || !j.items) { diag('news', 'Notícias: ' + (err || (j && j.error) || 'falhou') + '.'); if (!news.length) $('newsList').innerHTML = '<div class="small">Notícias indisponíveis no momento.</div>'; return; }
+      netOk();
+      var seen = {}, out = [], k, key;
+      for (k = 0; k < j.items.length; k++) { key = norm(j.items[k].t).slice(0, 60); if (!seen[key]) { seen[key] = 1; out.push(j.items[k]); } }
+      news = out; newsAt = new Date().getTime();
+      renderNews();
+      diag('news', 'Notícias: ' + out.length + ' manchetes de ' + urls.length + ' fonte(s)' + (j.errors && j.errors.length ? ', ' + j.errors.length + ' com erro' : '') + '.');
+    });
+  }
+  on($('newsList'), 'click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-n') != null)) t = t.parentNode;
+    if (t && t !== this) t.className = /open/.test(t.className) ? 'nw' : 'nw open';
+  });
+  setInterval(function () { if (news.length && cur === 'home' && !S.max) renderNews(); }, 60000);
+
+  // Ajustes das notícias
+  function renderFeedSettings() {
+    var html = '', g = '', i;
+    for (i = 0; i < FEEDS.length; i++) {
+      if (FEEDS[i][0] !== g) { g = FEEDS[i][0]; html += '<div class="fgrp">' + esc(g) + '</div>'; }
+      html += '<label class="frow">' + esc(FEEDS[i][2]) + ' <input type="checkbox" data-f="' + FEEDS[i][1] + '"' + (S.feeds.indexOf(FEEDS[i][1]) >= 0 ? ' checked' : '') + '></label>';
+    }
+    if (S.feedsX.length) {
+      html += '<div class="fgrp">Suas fontes</div>';
+      for (i = 0; i < S.feedsX.length; i++) html += '<div class="frow">' + esc(S.feedsX[i].n) + ' <button data-x="' + i + '">Remover</button></div>';
+    }
+    $('feedList').innerHTML = html;
+  }
+  $('sNews').checked = !!S.news;
+  on($('sNews'), 'change', function () { S.news = this.checked; saveS(); loadNews(); });
+  on($('feedList'), 'change', function (e) {
+    var id = e.target.getAttribute('data-f'); if (!id) return;
+    var k = S.feeds.indexOf(id);
+    if (e.target.checked && k < 0) S.feeds.push(id);
+    if (!e.target.checked && k >= 0) S.feeds.splice(k, 1);
+    if (feedUrls().length >= 12 && e.target.checked) $('feedMsg').textContent = 'Máximo de 12 fontes ao mesmo tempo.';
+    saveS(); clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 1500);
+  });
+  on($('feedList'), 'click', function (e) {
+    var x = e.target.getAttribute && e.target.getAttribute('data-x');
+    if (x == null) return;
+    S.feedsX.splice(+x, 1); saveS(); renderFeedSettings(); loadNews();
+  });
+  on($('bFeedAdd'), 'click', function () {
+    var u = $('feedUrl').value.replace(/^\s+|\s+$/g, '');
+    if (!/^https?:\/\//.test(u)) { $('feedMsg').textContent = 'Cole um endereço começando com http:// ou https://'; return; }
+    if (!proxyUrl()) { $('feedMsg').textContent = 'Configure o Serviço de rotas primeiro.'; return; }
+    $('feedMsg').textContent = 'Testando…';
+    jsonp(proxyUrl() + '?a=rss&n=3&u=' + encodeURIComponent(u), 30000, function (j, err) {
+      if (!j || !j.items || !j.items.length) { $('feedMsg').textContent = '✗ Não funcionou' + (j && j.errors && j.errors[0] ? ' (' + j.errors[0].e + ')' : (err ? ' (' + err + ')' : '')) + '. Esse feed pode não existir mais.'; return; }
+      S.feedsX.push({ n: shortSrc(j.items[0].s) || u, u: u }); saveS();
+      $('feedUrl').value = ''; $('feedMsg').textContent = '✓ Adicionada: ' + shortSrc(j.items[0].s) + ' (última notícia ' + ago(j.items[0].d) + ').';
+      renderFeedSettings(); loadNews();
+    });
+  });
+
   /* ---------- Ajustes ---------- */
   $('sMap').value = S.map; $('sFollow').checked = !!S.follow; $('sVoice').checked = !!S.voice;
   on($('sVoice'), 'change', function () { S.voice = this.checked; saveS(); updVoiceBtn(); });
@@ -1187,7 +1335,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   on($('bClrFav'), 'click', function () { if (confirm('Limpar todas as rádios favoritas?')) { lsSet('cx_favs', []); renderFavs(); } });
   on($('bClrPod'), 'click', function () { if (confirm('Limpar todos os podcasts assinados?')) { lsSet('cx_subs', []); if (cur === 'pod') renderSubs(); } });
 
-  on(document, 'visibilitychange', function () { if (!document.hidden) { tick(); if (map) map.invalidateSize(); } });
+  on(document, 'visibilitychange', function () { if (!document.hidden) { tick(); if (map) map.invalidateSize(); if (S.news && new Date().getTime() - newsAt > 20 * 60000) loadNews(); } });
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Início ---------- */
@@ -1201,7 +1349,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   if (last) { now = last; wantPlay = false; updPlayer(); setState('Toque ▶ para continuar'); }
   loadRadios();
   loadWx();
-  diag('ver', 'Central v1.4');
+  renderFeedSettings(); loadNews();
+  diag('ver', 'Central v1.5');
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>

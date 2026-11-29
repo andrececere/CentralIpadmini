@@ -4,7 +4,7 @@
  * Por que existe: o iPad mini 1 (iOS 9) recusa os certificados dos serviços abertos de
  * busca de endereço e de rota. Ele aceita o Google. Então este script recebe o pedido
  * da Central, busca no OpenStreetMap (Nominatim/Photon) e nas rotas (Valhalla/OSRM)
- * e devolve o resultado para o iPad.
+ * e devolve o resultado para o iPad. Também lê feeds RSS de notícias (só texto).
  *
  * Como instalar (uma vez só, de preferência no computador):
  *  1. Abra https://script.google.com e clique em "Novo projeto".
@@ -16,14 +16,15 @@
  *  5. Na Central, em Ajustes > Serviço de rotas, cole o endereço e toque em Testar.
  */
 
-var UA = 'CentralIpadmini/1.4 (github.com/andrececere/CentralIpadmini)';
+var UA = 'CentralIpadmini/1.5 (github.com/andrececere/CentralIpadmini)';
 
 function doGet(e) {
   var p = (e && e.parameter) || {}, out;
   try {
     if (p.a === 'geo') out = geocode(p.q || '', parseFloat(p.lat), parseFloat(p.lon));
     else if (p.a === 'route') out = route(+p.flat, +p.flon, +p.tlat, +p.tlon);
-    else out = { ok: true, servico: 'Central rotas', versao: 1 };
+    else if (p.a === 'rss') out = rss((e.parameters && e.parameters.u) || [], +p.n || 25);
+    else out = { ok: true, servico: 'Central rotas', versao: 2 };
   } catch (err) {
     out = { error: String(err) };
   }
@@ -85,4 +86,69 @@ function route(flat, flon, tlat, tlon) {
       '?overview=full&geometries=polyline6&steps=true&alternatives=true';
     return { src: 'osrm', data: fetchJson(u) };
   }
+}
+
+/* ---------- Notícias (RSS/Atom) ----------
+   Só texto: título, fonte, data e um resumo curto. Busca em paralelo e guarda 15 min no cache. */
+function rss(urls, n) {
+  if (typeof urls === 'string') urls = [urls];
+  urls = urls.filter(function (u) { return /^https?:\/\//.test(u); }).slice(0, 12);
+  var cache = CacheService.getScriptCache(), items = [], errors = [], pend = [], keys = {};
+  urls.forEach(function (u) {
+    var k = 'r:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, u));
+    keys[u] = k;
+    var hit = cache.get(k);
+    if (hit) items = items.concat(JSON.parse(hit)); else pend.push(u);
+  });
+  if (pend.length) {
+    var reqs = pend.map(function (u) { return { url: u, headers: { 'User-Agent': UA }, muteHttpExceptions: true, followRedirects: true }; });
+    var resps = UrlFetchApp.fetchAll(reqs);
+    resps.forEach(function (r, i) {
+      var u = pend[i];
+      try {
+        if (r.getResponseCode() !== 200) throw new Error('HTTP ' + r.getResponseCode());
+        var txt = r.getContentText();
+        if (/encoding=["'](iso-8859-1|windows-1252|latin1)/i.test(txt.slice(0, 300))) txt = r.getContentText('ISO-8859-1');
+        var its = parseFeed(txt);
+        if (!its.length) throw new Error('feed vazio');
+        try { cache.put(keys[u], JSON.stringify(its), 900); } catch (e) {}
+        items = items.concat(its);
+      } catch (err) { errors.push({ u: u, e: String(err.message || err) }); }
+    });
+  }
+  items.sort(function (a, b) { return (b.d || 0) - (a.d || 0); });
+  return { items: items.slice(0, Math.min(n, 60)), errors: errors };
+}
+
+function clean(s) {
+  s = String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  s = s.replace(/<[^>]+>/g, ' ');
+  s = s.replace(/&#(\d+);/g, function (m, c) { return String.fromCharCode(+c); })
+       .replace(/&#x([0-9a-f]+);/gi, function (m, c) { return String.fromCharCode(parseInt(c, 16)); })
+       .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return s.replace(/\s+/g, ' ').trim();
+}
+function tag(chunk, names) {
+  for (var i = 0; i < names.length; i++) {
+    var m = chunk.match(new RegExp('<' + names[i] + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + names[i] + '>', 'i'));
+    if (m) return m[1];
+  }
+  return '';
+}
+function parseFeed(txt) {
+  var parts = txt.split(/<item[\s>]|<entry[\s>]/i);
+  var head = parts.shift() || '';
+  var src = clean(tag(head, ['title'])).slice(0, 40);
+  var out = [];
+  for (var i = 0; i < parts.length && out.length < 15; i++) {
+    var c = parts[i];
+    var t = clean(tag(c, ['title'])).slice(0, 180);
+    if (!t) continue;
+    var ds = clean(tag(c, ['pubDate', 'published', 'updated', 'dc:date']));
+    var d = ds ? new Date(ds).getTime() : 0;
+    var sum = clean(tag(c, ['description', 'summary'])).slice(0, 260);
+    if (sum === t) sum = '';
+    out.push({ t: t, s: src, d: isNaN(d) ? 0 : d, r: sum });
+  }
+  return out;
 }
