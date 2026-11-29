@@ -133,8 +133,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #npSub{font-size:14px;color:#aaa;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #npState{font-size:13px;color:#f2a654;margin-top:6px;height:16px}
 #npProg{display:none;position:relative;margin:4px 0 0 96px;height:34px}
-#np.prog #npProg{display:block}
-#np.prog #npState{display:none}
+#np.pgon #npProg{display:block}
+#np.pgon #npState{display:none}
 #npBar{position:absolute;left:0;right:0;top:0;height:18px}
 #npBar b{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:#3a3a3c;overflow:hidden}
 #npFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:2px}
@@ -1161,7 +1161,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   function podDur() { var d = au.duration; return d && isFinite(d) ? d : (now && now.ep && now.ep.dur) || 0; }
   function updProg(force) {
     var show = now && now.type === 'pod' && (npTxt === '' || npTxt === 'Pausado') && podDur() > 0;
-    var np = $('np'), want = show ? 'card prog' : 'card';
+    var np = $('np'), want = show ? 'card pgon' : 'card';
     if (np.className !== want) np.className = want;
     if (!show) { progSec = -1; return; }
     var cur = au.currentTime || 0, sec = Math.floor(cur);
