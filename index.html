@@ -135,10 +135,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .nwR{display:none;font-size:13px;color:#bbb;line-height:1.4;margin-top:5px}
 .nw.open .nwT{max-height:none}
 .nw.open .nwR{display:block}
-.fgrp{font-size:12px;color:#777;margin:12px 0 2px}
-.frow{display:block;padding:9px 0;border-bottom:1px solid #1d1d1d;font-size:16px;overflow:hidden}
-.frow input{float:right;width:22px;height:22px;margin:0}
-.frow button{float:right;background:#444;border-radius:8px;padding:5px 10px;font-size:14px}
+.fgrp{font-size:12px;color:#8a8a8f;text-transform:uppercase;letter-spacing:.6px;padding:14px 16px 4px;border-top:1px solid #222}
+.frow{display:block;position:relative;padding:0 16px 0 28px;height:46px;line-height:46px;font-size:16px;overflow:hidden;white-space:nowrap}
+.frow .sw{top:8px}
+.frow button{float:right;background:#3a3a3c;border-radius:8px;padding:0 12px;height:32px;line-height:32px;margin-top:7px;font-size:14px}
 #favGrid{overflow:hidden}
 .fav{float:left;width:25%;text-align:center;margin-bottom:10px;font-size:12px;color:#ddd}
 .fav .fi{width:58px;height:58px;border-radius:14px;margin:0 auto 4px;background:#333;background-size:cover;
@@ -175,12 +175,28 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .npArtIc{display:inline-block;width:36px;height:36px;color:#888;margin-top:24px}
 
 /* Ajustes */
-#setBox{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:14px 20px 40px}
-#setBox h1{font-size:28px;font-weight:300;margin:0 0 6px}
-#setBox h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#999;margin:22px 0 8px}
-.srow{display:block;padding:12px 0;border-bottom:1px solid #222;font-size:17px;overflow:hidden}
-.srow select{float:right;font-size:16px}
-.srow input[type=checkbox]{float:right;width:22px;height:22px;margin:0}
+.sx{max-width:640px;margin:0 auto;padding:18px 20px 50px}
+#setBox{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch}
+#setBox h1{font-size:30px;font-weight:600;margin:4px 0 14px}
+.sh{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#8a8a8f;margin:22px 0 8px 16px}
+.grp{background:#151515;border:1px solid rgba(255,255,255,.05);border-radius:16px;overflow:hidden}
+.srow{display:block;position:relative;padding:0 16px;height:52px;line-height:52px;border-top:1px solid #222;font-size:17px;overflow:hidden;color:inherit;text-decoration:none;white-space:nowrap}
+.grp > .srow:first-child,.grp > div:first-child .srow{border-top:0}
+.sval{float:right;color:#8a8a8f;font-size:16px;margin-right:8px;max-width:55%;overflow:hidden;text-overflow:ellipsis}
+.chev{float:right;color:#5a5a5f;font-size:22px}
+.sel{float:right;-webkit-appearance:none;appearance:none;background:none;border:0;color:#8a8a8f;font-size:16px;font-family:inherit;
+  height:52px;margin-right:8px;text-align:right;direction:rtl;outline:none}
+.tg{position:absolute;opacity:0;width:0;height:0;margin:0}
+.sw{position:absolute;right:16px;top:11px;width:50px;height:30px;border-radius:15px;background:#3a3a3c;-webkit-transition:background .2s;transition:background .2s}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:13px;background:#fff;
+  -webkit-transition:-webkit-transform .2s;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tg:checked + .sw{background:#34c759}
+.tg:checked + .sw:after{-webkit-transform:translateX(20px);transform:translateX(20px)}
+.sin{padding:12px 16px 14px;border-top:1px solid #222;line-height:1.45}
+.sin .small{margin-bottom:8px}
+.wide{width:100%;-webkit-box-sizing:border-box;box-sizing:border-box;margin:4px 0}
+.danger{color:#ff453a}
+.sfoot{font-size:12px;color:#77777c;margin:8px 16px 0;line-height:1.5}
 .small{font-size:14px;color:#999;line-height:1.5}
 .btn{display:inline-block;background:#333;font-size:16px;padding:12px 18px;border-radius:10px;margin:6px 6px 0 0}
 
@@ -220,7 +236,11 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .light .row.playing .rt{color:#c4620b}
 .light .more,.light .btn{background:#fff;color:#15171a;border:1px solid #d6d7dc}
 .light #setBox h3{color:#80838a}
-.light .srow,.light .frow{border-bottom-color:#dfe0e5}
+.light .grp{background:#fff;border-color:#dfe0e5}
+.light .srow,.light .sin,.light .fgrp{border-top-color:#e6e7eb}
+.light .sw{background:#e5e5ea}
+.light .tg:checked + .sw{background:#34c759}
+.light .chev{color:#b0b2b8}
 .light .frow button{background:#e4e5ea;color:#15171a}
 .light #dest{background:#fff;color:#15171a}
 .light #destHead,.light #destFoot{border-color:#e6e7eb}
@@ -325,42 +345,75 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 </div>
 
 <!-- Ajustes -->
-<div class="scr" id="s-set"><div id="setBox">
+<div class="scr" id="s-set"><div id="setBox"><div class="sx">
   <h1>Ajustes</h1>
-  <h3>Mapa</h3>
-  <label class="srow">Tema
-    <select id="sTheme"><option value="auto">Automático (pôr do sol)</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
-  <label class="srow">Visual do mapa
-    <select id="sMap"><option value="auto">Igual ao tema</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
-  <label class="srow">Fonte do mapa
-    <select id="sTiles"><option value="auto">Automático</option><option value="carto">CARTO</option>
-      <option value="osm">OpenStreetMap (só claro)</option><option value="esri">Esri</option></select></label>
-  <label class="srow">Seguir minha posição ao abrir <input type="checkbox" id="sFollow"></label>
-  <label class="srow">Voz na navegação <input type="checkbox" id="sVoice"></label>
-  <h3>Notícias</h3>
-  <label class="srow">Mostrar notícias <input type="checkbox" id="sNews"></label>
-  <div id="feedList"></div>
-  <p class="small" style="margin-top:12px">Adicionar outra fonte (endereço do RSS):</p>
-  <input class="srch" id="feedUrl" type="url" placeholder="https://site.com.br/feed/" autocomplete="off" autocorrect="off" autocapitalize="off" style="width:100%;-webkit-box-sizing:border-box;box-sizing:border-box">
-  <button class="btn" id="bFeedAdd">Testar e adicionar</button>
-  <p class="small" id="feedMsg"></p>
-  <h3>Serviço de rotas</h3>
-  <p class="small">O iOS 9 não consegue buscar endereços nem calcular rotas sozinho. Um serviço grátis na sua conta Google faz a ponte.
-  Passo a passo: no computador, abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e siga as instruções do topo. Depois cole aqui o endereço gerado.</p>
-  <input class="srch" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off" style="width:100%;margin-top:6px;-webkit-box-sizing:border-box;box-sizing:border-box">
-  <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button>
-  <p class="small" id="proxyMsg"></p>
-  <h3>Diagnóstico</h3>
-  <p class="small" id="diag"></p>
-  <h3>Dados</h3>
-  <button class="btn" id="bClrFav">Limpar rádios favoritas</button>
-  <button class="btn" id="bClrPod">Limpar podcasts assinados</button>
-  <h3>Dicas</h3>
-  <p class="small">• Compartilhar → “Adicionar à Tela de Início” para abrir em tela cheia.<br>
-  • Ajustes do iPad → Geral → Bloqueio Automático → Nunca, para a tela não apagar no carro.<br>
-  • O volume é pelos botões do iPad.<br>
-  • YouTube e apps de música não funcionam no iOS 9; por isso a central usa rádios e podcasts.</p>
-</div></div>
+
+  <div class="sh">Aparência</div>
+  <div class="grp">
+    <label class="srow">Tema<span class="chev">›</span>
+      <select id="sTheme" class="sel"><option value="auto">Automático</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+    <label class="srow">Visual do mapa<span class="chev">›</span>
+      <select id="sMap" class="sel"><option value="auto">Igual ao tema</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+    <label class="srow">Fonte do mapa<span class="chev">›</span>
+      <select id="sTiles" class="sel"><option value="auto">Automático</option><option value="carto">CARTO</option>
+        <option value="osm">OpenStreetMap</option><option value="esri">Esri</option></select></label>
+  </div>
+  <div class="sfoot">No automático, o tema fica escuro do pôr ao nascer do sol.</div>
+
+  <div class="sh">Navegação</div>
+  <div class="grp">
+    <label class="srow">Seguir minha posição ao abrir<input type="checkbox" id="sFollow" class="tg"><span class="sw"></span></label>
+    <label class="srow">Voz nas curvas<input type="checkbox" id="sVoice" class="tg"><span class="sw"></span></label>
+  </div>
+
+  <div class="sh">Notícias</div>
+  <div class="grp">
+    <label class="srow">Mostrar notícias<input type="checkbox" id="sNews" class="tg"><span class="sw"></span></label>
+    <div class="srow tap" id="feedToggle">Fontes<span class="chev" id="feedChev">›</span><span class="sval" id="feedCount"></span></div>
+    <div id="feedBox" style="display:none">
+      <div id="feedList"></div>
+      <div class="sin">
+        <div class="small">Adicionar outra fonte (endereço do RSS):</div>
+        <input class="srch wide" id="feedUrl" type="url" placeholder="https://site.com.br/feed/" autocomplete="off" autocorrect="off" autocapitalize="off">
+        <button class="btn" id="bFeedAdd">Testar e adicionar</button>
+        <div class="small" id="feedMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sh">Avançado</div>
+  <div class="grp">
+    <div class="srow tap" id="proxyToggle">Serviço de rotas e notícias<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
+    <div id="proxyBox" class="sin" style="display:none">
+      <div class="small">É uma ponte gratuita na sua conta Google: o iOS 9 não consegue acessar sozinho os serviços de endereço, rota e notícias,
+      então a Central pede ao Google, que busca para ela. <b>Já está configurado — não precisa mexer.</b>
+      Só troque o endereço se criar um serviço novo (instruções em github.com/andrececere/CentralIpadmini → scripts → servico-rotas.gs).</div>
+      <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button>
+      <div class="small" id="proxyMsg"></div>
+    </div>
+    <div class="srow tap" id="diagToggle">Diagnóstico<span class="chev">›</span></div>
+    <div id="diagBox" class="sin" style="display:none"><div class="small" id="diag"></div></div>
+    <div class="srow tap danger" id="bClrFav">Limpar rádios favoritas</div>
+    <div class="srow tap danger" id="bClrPod">Limpar podcasts assinados</div>
+  </div>
+
+  <div class="sh">Dicas</div>
+  <div class="grp"><div class="sin small">
+    • Compartilhar → “Adicionar à Tela de Início” para abrir em tela cheia.<br>
+    • Ajustes do iPad → Geral → Bloqueio Automático → Nunca, para a tela não apagar no carro.<br>
+    • O volume é pelos botões do iPad.<br>
+    • Segure o dedo no mapa para traçar rota até um ponto.</div></div>
+
+  <div class="sh">Sobre</div>
+  <div class="grp">
+    <div class="srow">Central<span class="sval" id="verTxt"></span></div>
+    <div class="srow">Criada por<span class="sval">André</span></div>
+    <a class="srow tap" href="https://instagram.com/andrececere" target="_blank">Instagram<span class="chev">›</span><span class="sval">@andrececere</span></a>
+  </div>
+  <div class="sfoot">Mapas © colaboradores do OpenStreetMap, CARTO e Esri · Rotas: Valhalla/OSRM (FOSSGIS) ·
+  Rádios: Radio Browser · Podcasts: Apple · Tempo: Open-Meteo e MET Norway · Alertas: INMET · Notícias: cada veículo de origem · Leaflet.</div>
+</div></div></div>
 
 <audio id="au" preload="none"></audio>
 <script src="vendor/leaflet.js"></script>
@@ -1369,14 +1422,24 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     var html = '', g = '', i;
     for (i = 0; i < FEEDS.length; i++) {
       if (FEEDS[i][0] !== g) { g = FEEDS[i][0]; html += '<div class="fgrp">' + esc(g) + '</div>'; }
-      html += '<label class="frow">' + esc(FEEDS[i][2]) + ' <input type="checkbox" data-f="' + FEEDS[i][1] + '"' + (S.feeds.indexOf(FEEDS[i][1]) >= 0 ? ' checked' : '') + '></label>';
+      html += '<label class="frow">' + esc(FEEDS[i][2]) + '<input type="checkbox" class="tg" data-f="' + FEEDS[i][1] + '"' + (S.feeds.indexOf(FEEDS[i][1]) >= 0 ? ' checked' : '') + '><span class="sw"></span></label>';
     }
     if (S.feedsX.length) {
       html += '<div class="fgrp">Suas fontes</div>';
       for (i = 0; i < S.feedsX.length; i++) html += '<div class="frow">' + esc(S.feedsX[i].n) + ' <button data-x="' + i + '">Remover</button></div>';
     }
     $('feedList').innerHTML = html;
+    updFeedCount();
   }
+  function updFeedCount() { var n = feedUrls().length; $('feedCount').textContent = n + (n === 1 ? ' ativa' : ' ativas'); }
+  function expander(btn, box) {
+    on($(btn), 'click', function () {
+      var open = $(box).style.display === 'none';
+      $(box).style.display = open ? 'block' : 'none';
+      var ch = $(btn).querySelector('.chev'); if (ch) ch.textContent = open ? '⌄' : '›';
+    });
+  }
+  expander('feedToggle', 'feedBox'); expander('proxyToggle', 'proxyBox'); expander('diagToggle', 'diagBox');
   $('sNews').checked = !!S.news;
   on($('sNews'), 'change', function () { S.news = this.checked; saveS(); loadNews(); });
   on($('feedList'), 'change', function (e) {
@@ -1385,7 +1448,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     if (e.target.checked && k < 0) S.feeds.push(id);
     if (!e.target.checked && k >= 0) S.feeds.splice(k, 1);
     if (feedUrls().length >= 12 && e.target.checked) $('feedMsg').textContent = 'Máximo de 12 fontes ao mesmo tempo.';
-    saveS(); clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 1500);
+    saveS(); updFeedCount(); clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 1500);
   });
   on($('feedList'), 'click', function (e) {
     var x = e.target.getAttribute && e.target.getAttribute('data-x');
@@ -1415,16 +1478,19 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
   $('sProxy').value = S.proxy || '';
+  function updProxyState(t) { $('proxyState').textContent = t || (proxyUrl() ? 'Configurado' : 'Não configurado'); }
+  updProxyState();
   function saveProxy() {
     var v = $('sProxy').value.replace(/^\s+|\s+$/g, '');
     if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
-    S.proxy = v; saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; return true;
+    S.proxy = v; saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
   }
   on($('bProxySave'), 'click', saveProxy);
   on($('bProxyTest'), 'click', function () {
     if (!saveProxy() || !S.proxy) return;
     $('proxyMsg').textContent = 'Testando…';
     jsonp(S.proxy + '?a=geo&q=' + encodeURIComponent('Mercado Público Pelotas'), 30000, function (j, err) {
+      updProxyState(j && j.results ? '✓ Funcionando' : '✗ Sem resposta');
       $('proxyMsg').textContent = j && j.results ? '✓ Funcionando! (' + j.results.length + ' resultado(s) no teste)' :
         '✗ Não respondeu (' + (err || (j && j.error) || '?') + '). Confira se a implantação está como “Qualquer pessoa”.';
     });
@@ -1447,7 +1513,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v1.6');
+  diag('ver', 'Central v1.7'); $('verTxt').textContent = 'versão 1.7';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>
