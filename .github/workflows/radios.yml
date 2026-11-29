@@ -1,0 +1,37 @@
+name: Atualizar catálogo de rádios
+
+# Baixa uma vez por dia o catálogo de rádios brasileiras do Radio Browser
+# (só as que funcionam e em formato que o iPad mini 1 toca) e salva em radios.json.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/radios.yml"
+      - "scripts/radios.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radios
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar catálogo
+        run: python3 scripts/radios.py
+      - name: Salvar no site
+        run: |
+          [ -f radios.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add radios.json
+          git commit -m "Atualiza catálogo de rádios" || exit 0
+          git pull --rebase -q || true
+          git push
