@@ -99,18 +99,20 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .car.still div{width:22px;height:22px;border:4px solid #fff;border-radius:15px;background:#3fa9f5;margin:2px auto 0}
 
 #side{position:absolute;top:8px;right:8px;bottom:8px;width:336px}
-.card{background:#161616;border-radius:18px;padding:14px 16px;margin-bottom:8px;overflow:hidden;-webkit-box-sizing:border-box;box-sizing:border-box}
+.card{background:#151515;border:1px solid rgba(255,255,255,.05);border-radius:20px;padding:14px 16px;margin-bottom:8px;overflow:hidden;-webkit-box-sizing:border-box;box-sizing:border-box}
 .ctitle{font-size:12px;letter-spacing:1px;color:#999;text-transform:uppercase;margin-bottom:8px}
-#topCard{position:absolute;top:0;left:0;right:0;height:132px;margin:0;padding:12px 16px}
-#greet{font-size:13px;color:#aaa}
-#bigClock{font-size:54px;line-height:1;margin-top:2px}
-#bigDate{font-size:14px;color:#ccc}
-#wxBox{position:absolute;right:16px;top:12px;text-align:right;width:120px}
-#wxT{font-size:34px;line-height:1}
-#wxI{font-size:24px;margin-right:4px;vertical-align:3px}
-#wxD{font-size:12px;color:#bbb;margin-top:3px;line-height:1.3}
-#wxA{position:absolute;left:16px;right:16px;bottom:10px;font-size:13px;color:#f2a654;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#np{position:absolute;top:140px;left:0;right:0;height:200px;margin:0}
+#topCard{position:absolute;top:0;left:0;right:0;height:150px;margin:0;padding:12px 16px}
+#greet{font-size:13px;line-height:16px;height:16px;color:#9a9a9a}
+#bigClock{font-size:52px;line-height:52px;height:52px;margin-top:2px}
+#bigDate{font-size:14px;line-height:18px;height:18px;margin-top:4px;color:#c8c8c8;white-space:nowrap}
+#wxBox{position:absolute;right:16px;top:14px;text-align:right;width:130px}
+#wxT{font-size:34px;line-height:36px}
+#wxI{font-size:24px;margin-right:4px;vertical-align:4px}
+#wxD{font-size:12px;color:#aaa;margin-top:4px;line-height:16px}
+#wxA{position:absolute;left:16px;right:16px;bottom:0;height:38px;line-height:38px;border-top:1px solid rgba(255,255,255,.08);
+  font-size:13px;color:#f2a654;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wxA.calm{color:#7a7a7a}
+#np{position:absolute;top:158px;left:0;right:0;height:200px;margin:0}
 #npArt{float:left;width:84px;height:84px;border-radius:12px;background:#333;margin-right:12px;text-align:center;
   line-height:84px;font-size:30px;overflow:hidden;background-size:cover;background-position:center}
 #npName{font-size:20px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -121,8 +123,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .pc .ic{width:24px;height:24px}
 #bPlay{width:68px;height:68px;border-radius:34px;background:#fff;color:#000}
 #bPlay .ic{width:28px;height:28px}
-#favCard{position:absolute;left:0;right:0;top:348px;height:118px;margin:0;padding-bottom:0}
-#newsCard{position:absolute;left:0;right:0;top:474px;bottom:0;margin:0;padding:12px 0 0}
+#favCard{position:absolute;left:0;right:0;top:366px;height:118px;margin:0;padding-bottom:0}
+#newsCard{position:absolute;left:0;right:0;top:492px;bottom:0;margin:0;padding:12px 0 0}
 #newsCard .ctitle{padding:0 16px}
 #newsAge{float:right;text-transform:none;letter-spacing:0}
 #newsList{position:absolute;top:34px;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:0 16px}
@@ -182,11 +184,56 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .small{font-size:14px;color:#999;line-height:1.5}
 .btn{display:inline-block;background:#333;font-size:16px;padding:12px 18px;border-radius:10px;margin:6px 6px 0 0}
 
+
+/* ---------- Tema claro (só troca de cores; nenhuma animação) ---------- */
+.light,.light body{background:#e9eaee;color:#15171a}
+.light #dock{background:#f6f6f8;border-right:1px solid #dcdde2}
+.light .dk.on:before{background:#15171a}
+.light #dots{color:#666}
+.light .card{background:#fff;border-color:#dfe0e5}
+.light .ctitle,.light #greet,.light #newsAge{color:#80838a}
+.light #bigDate,.light #wxD{color:#4a4d53}
+.light #wxA{border-top-color:#e6e7eb;color:#c4620b}
+.light #wxA.calm{color:#8a8d93}
+.light #npSub,.light .nwM,.light .small,.light .msg,.light .row .rs{color:#6b6e75}
+.light #npState{color:#c4620b}
+.light #npArt,.light .fav .fi,.light .row .ri{background-color:#e4e5ea;color:#3a3d43}
+.light .npArtIc{color:#9a9da3}
+.light .pc{background:#eceef2;color:#15171a}
+.light #bPlay,.light .mini .pp,.light #fmPlay{background:#15171a;color:#fff}
+.light .fav{color:#3a3d43}
+.light .nw{border-top-color:#eceef1}
+.light .nwR{color:#4a4d53}
+.light .ov{background:rgba(255,255,255,.92);color:#15171a}
+.light #ovSearch{color:#4a4d53}
+.light #ovGps{color:#4a4d53}
+.light .mbtn{background:rgba(255,255,255,.95);color:#15171a;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.light #fmSub,.light #navInfo{color:#6b6e75}
+.light #navTop{background:#1e6b3a;color:#fff}
+.light #navVoice{background:#eceef2;color:#15171a}
+.light .mini{background:#fff;border:1px solid #dfe0e5}
+.light .mini .ms{color:#6b6e75}
+.light .srch,.light #dq{background:#fff;color:#15171a;border:1px solid #d6d7dc}
+.light .chip{background:#fff;color:#15171a;border:1px solid #d6d7dc}
+.light .chip.on{background:#15171a;color:#fff}
+.light .row{border-bottom-color:#dfe0e5}
+.light .row.playing .rt{color:#c4620b}
+.light .more,.light .btn{background:#fff;color:#15171a;border:1px solid #d6d7dc}
+.light #setBox h3{color:#80838a}
+.light .srow,.light .frow{border-bottom-color:#dfe0e5}
+.light .frow button{background:#e4e5ea;color:#15171a}
+.light #dest{background:#fff;color:#15171a}
+.light #destHead,.light #destFoot{border-color:#e6e7eb}
+.light .dr{border-bottom-color:#eceef1}
+.light .dr small{color:#6b6e75}
+.light .dr.sel{background:#e3ecfb}
+.light #dClose,.light #dMaps{background:#eceef2;color:#15171a}
+
 /* Retrato: mapa em cima, painel embaixo */
 @media (orientation: portrait) {
   #mapWrap{right:8px;bottom:50%}
   #side{top:50%;left:8px;width:auto;margin-top:8px}
-  #favCard{top:348px}
+  #favCard{top:366px}
   #newsCard{display:none}
 }
 </style>
@@ -281,8 +328,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 <div class="scr" id="s-set"><div id="setBox">
   <h1>Ajustes</h1>
   <h3>Mapa</h3>
+  <label class="srow">Tema
+    <select id="sTheme"><option value="auto">Automático (pôr do sol)</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
   <label class="srow">Visual do mapa
-    <select id="sMap"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+    <select id="sMap"><option value="auto">Igual ao tema</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
   <label class="srow">Fonte do mapa
     <select id="sTiles"><option value="auto">Automático</option><option value="carto">CARTO</option>
       <option value="osm">OpenStreetMap (só claro)</option><option value="esri">Esri</option></select></label>
@@ -435,6 +484,48 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   });
   function isInMap(t) { while (t) { if (t.id === 'mapWrap') return true; t = t.parentNode; } return false; }
 
+
+  /* ---------- Tema claro/escuro/automático ----------
+     Automático: escuro do pôr ao nascer do sol (calculado no iPad, sem internet).
+     A troca é só uma classe no <body>: custo zero de desempenho. */
+  if (!S.v16) { S.v16 = 1; if (S.map === 'dark') S.map = 'auto'; if (!S.theme) S.theme = 'auto'; saveS(); }
+  if (!S.theme) S.theme = 'auto';
+  if (!S.map) S.map = 'auto';
+  var themeNow = null;
+  function sunHours(d, lat, lon) {
+    var rad = Math.PI / 180, N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000), lh = lon / 15, out = [], k;
+    for (k = 0; k < 2; k++) {
+      var t = N + ((k === 0 ? 6 : 18) - lh) / 24, M = 0.9856 * t - 3.289;
+      var Ls = (M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634 + 360) % 360;
+      var RA = (Math.atan(0.91764 * Math.tan(Ls * rad)) / rad + 360) % 360;
+      RA = (RA + (Math.floor(Ls / 90) * 90 - Math.floor(RA / 90) * 90)) / 15;
+      var sd = 0.39782 * Math.sin(Ls * rad), cd = Math.cos(Math.asin(sd));
+      var ch = (Math.cos(90.833 * rad) - sd * Math.sin(lat * rad)) / (cd * Math.cos(lat * rad));
+      if (ch > 1 || ch < -1) return null;
+      var H = (k === 0 ? 360 - Math.acos(ch) / rad : Math.acos(ch) / rad) / 15;
+      var UT = ((H + RA - 0.06571 * t - 6.622 - lh) % 24 + 24) % 24;
+      out.push((UT - d.getTimezoneOffset() / 60 + 48) % 24);
+    }
+    return out; // [nascer, pôr] em horas locais
+  }
+  function isNight() {
+    var p = pos || lsGet('cx_pos', [-31.7654, -52.3376]), d = new Date(), sh = sunHours(d, p[0], p[1]);
+    var h = d.getHours() + d.getMinutes() / 60;
+    if (!sh) return h < 6 || h >= 19;
+    return h < sh[0] || h >= sh[1];
+  }
+  function themeEff() { return S.theme === 'auto' ? (isNight() ? 'dark' : 'light') : S.theme; }
+  function mapStyle() { return S.map === 'auto' ? themeEff() : S.map; }
+  function applyTheme() {
+    var t = themeEff();
+    if (t === themeNow) return;
+    var before = themeNow ? mapStyle() : null;
+    themeNow = t;
+    var c = ' ' + document.documentElement.className + ' ';
+    document.documentElement.className = (c.replace(' light ', ' ') + (t === 'light' ? 'light' : '')).replace(/^\s+|\s+$/g, '');
+    if (map && before !== null && S.map === 'auto') setTiles();
+  }
+
   /* ---------- Relógio ---------- */
   var DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -443,6 +534,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     $('dClock').textContent = t; $('bigClock').textContent = t; $('fmClock').textContent = t;
     $('bigDate').textContent = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
     $('greet').textContent = h >= 5 && h < 12 ? 'Bom dia' : (h < 18 && h >= 12 ? 'Boa tarde' : 'Boa noite');
+    applyTheme();
     setTimeout(tick, (60 - d.getSeconds()) * 1000 + 50);
   }
 
@@ -451,20 +543,22 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   // Fontes de mapa, todas por https (por http a CARTO exige chave paga e mostra "API KEY REQUIRED").
   // No modo automático, se uma fonte falhar no iOS 9, passa para a próxima e lembra a que funcionou.
   var PROV = {
-    carto: { nome: 'CARTO', layers: function () { return [['https://{s}.basemaps.cartocdn.com/' + (S.map === 'light' ? 'light_all' : 'dark_all') + '/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }]]; } },
+    carto: { nome: 'CARTO', layers: function () { return [['https://{s}.basemaps.cartocdn.com/' + (mapStyle() === 'light' ? 'light_all' : 'dark_all') + '/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }]]; } },
     osm: { nome: 'OpenStreetMap', layers: function () { return [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }]]; } },
     esri: { nome: 'Esri', layers: function () {
       var b = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-      return S.map === 'light' ? [[b + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Mapa © Esri' }]] :
-        [[b + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Mapa © Esri' }],
-         [b + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }]];
+      return mapStyle() === 'light' ? [[b + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Mapa © Esri' }]] :
+        [[b + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Mapa © Esri' }],
+         [b + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 }]];
     } }
   };
-  var ORDEM = ['carto', 'osm', 'esri'];
+  // mapa escuro: CARTO → Esri escuro → OSM; mapa claro: CARTO → OSM → Esri
+  function ordem() { return mapStyle() === 'light' ? ['carto', 'osm', 'esri'] : ['carto', 'esri', 'osm']; }
+  function okKey() { return 'cx_tiles_ok_' + mapStyle(); }
   var provAtual = null;
   function escolherProv() {
     if (S.tiles && S.tiles !== 'auto' && PROV[S.tiles]) return S.tiles;
-    var ok = lsGet('cx_tiles_ok', null);
+    var ok = lsGet(okKey(), null);
     return ok && PROV[ok] ? ok : 'carto';
   }
   function setTiles(id) {
@@ -480,19 +574,19 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       t.on('tileload', onTileLoad);
       t.addTo(map); tiles.push(t);
     }
-    diag('map', 'Mapa: ' + PROV[provAtual].nome + (S.tiles && S.tiles !== 'auto' ? ' (escolhido nos ajustes).' : ' (automático).'));
+    diag('map', 'Mapa: ' + PROV[provAtual].nome + ' ' + (mapStyle() === 'light' ? 'claro' : 'escuro') + (S.tiles && S.tiles !== 'auto' ? ' (escolhido nos ajustes).' : ' (automático).'));
   }
   function onTileLoad() {
     netOk(); tileOk++;
-    if (tileOk === 4 && (!S.tiles || S.tiles === 'auto')) lsSet('cx_tiles_ok', provAtual);
+    if (tileOk === 4 && (!S.tiles || S.tiles === 'auto')) lsSet(okKey(), provAtual);
   }
   function onTileErr() {
     tileErr++;
     if (tileErr > 6 && tileOk < 2 && (!S.tiles || S.tiles === 'auto')) {
-      var k = ORDEM.indexOf(provAtual);
+      var ORDEM = ordem(), k = ORDEM.indexOf(provAtual);
       if (k < ORDEM.length - 1) {
         diag('map', 'Mapa: ' + PROV[provAtual].nome + ' não carregou; tentando ' + PROV[ORDEM[k + 1]].nome + '.');
-        try { localStorage.removeItem('cx_tiles_ok'); } catch (e) {}
+        try { localStorage.removeItem(okKey()); } catch (e) {}
         setTiles(ORDEM[k + 1]);
       } else diag('map', 'Mapa: nenhuma fonte carregou (sem internet?).');
     }
@@ -1184,7 +1278,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
           if ((pr != null && pr >= 50) || mm >= 0.5) { a = '🌧 Chuva prevista ' + (hh === h ? 'agora' : 'às ' + hh + 'h'); break; }
         }
       }
-      $('wxA').textContent = a;
+      $('wxA').textContent = a || 'Sem alertas de tempo para a região';
+      $('wxA').className = a ? '' : 'calm';
       diag('wx', 'Tempo: ok (' + (j.city || '') + ').');
     });
   }
@@ -1313,7 +1408,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   /* ---------- Ajustes ---------- */
   $('sMap').value = S.map; $('sFollow').checked = !!S.follow; $('sVoice').checked = !!S.voice;
   on($('sVoice'), 'change', function () { S.voice = this.checked; saveS(); updVoiceBtn(); });
-  on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(provAtual); });
+  on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(); });
+  $('sTheme').value = S.theme;
+  on($('sTheme'), 'change', function () { S.theme = this.value; saveS(); var m0 = mapStyle(); themeNow = null; applyTheme(); if (map && mapStyle() !== m0) setTiles(); });
   $('sTiles').value = S.tiles || 'auto';
   on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
@@ -1350,7 +1447,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v1.5');
+  diag('ver', 'Central v1.6');
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>
