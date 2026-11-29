@@ -381,7 +381,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     <label class="srow">Visual do mapa<span class="chev">›</span>
       <select id="sMap" class="sel"><option value="auto">Igual ao tema</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
     <label class="srow">Fonte do mapa<span class="chev">›</span>
-      <select id="sTiles" class="sel"><option value="auto">Automático</option><option value="carto">CARTO</option>
+      <select id="sTiles" class="sel"><option value="auto">Automático</option>
         <option value="osm">OpenStreetMap</option><option value="esri">Esri</option></select></label>
   </div>
   <div class="sfoot">No automático, o tema fica escuro do pôr ao nascer do sol.</div>
@@ -635,10 +635,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 
   /* ---------- Mapa e GPS ---------- */
   var map = null, car = null, tiles = [], follow = !!S.follow, pos = null, lastFix = 0, tileErr = 0, tileOk = 0;
-  // Fontes de mapa, todas por https (por http a CARTO exige chave paga e mostra "API KEY REQUIRED").
+  // Fontes de mapa gratuitas e sem chave (a CARTO passou a exigir chave paga e mostrava "API KEY REQUIRED").
   // No modo automático, se uma fonte falhar no iOS 9, passa para a próxima e lembra a que funcionou.
   var PROV = {
-    carto: { nome: 'CARTO', layers: function () { return [['https://{s}.basemaps.cartocdn.com/' + (mapStyle() === 'light' ? 'light_all' : 'dark_all') + '/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }]]; } },
     osm: { nome: 'OpenStreetMap', layers: function () { return [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }]]; } },
     esri: { nome: 'Esri', layers: function () {
       var b = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
@@ -647,14 +646,14 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
          [b + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 }]];
     } }
   };
-  // mapa escuro: CARTO → Esri escuro → OSM; mapa claro: CARTO → OSM → Esri
-  function ordem() { return mapStyle() === 'light' ? ['carto', 'osm', 'esri'] : ['carto', 'esri', 'osm']; }
+  // mapa escuro: Esri escuro → OSM; mapa claro: OSM → Esri
+  function ordem() { return mapStyle() === 'light' ? ['osm', 'esri'] : ['esri', 'osm']; }
   function okKey() { return 'cx_tiles_ok_' + mapStyle(); }
   var provAtual = null;
   function escolherProv() {
     if (S.tiles && S.tiles !== 'auto' && PROV[S.tiles]) return S.tiles;
     var ok = lsGet(okKey(), null);
-    return ok && PROV[ok] ? ok : 'carto';
+    return ok && PROV[ok] ? ok : ordem()[0];
   }
   function setTiles(id) {
     var i;
@@ -1129,7 +1128,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   }
 
   /* ---------- Player (rádios e podcasts) ---------- */
-  var au = $('au'), now = null, wantPlay = false, triedHttp = false, stallSince = 0, pendingSeek = 0;
+  var au = $('au'), now = null, wantPlay = false, triedHttp = false, triedFinal = false, stallSince = 0, pendingSeek = 0;
   // now = {type:'radio', st:[...]} ou {type:'pod', ep:{...}}
   function initials(n) { var p = String(n || '?').replace(/^r[aá]dio\s+/i, '').split(/\s+/); return (p[0] ? p[0].charAt(0) : '?') + (p[1] ? p[1].charAt(0) : ''); }
   function artHtml(el, url, n) {
@@ -1171,7 +1170,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     load(st[2]); updPlayer();
   }
   function playEp(ep) {
-    savePodPos();
+    savePodPos(); triedFinal = false;
+    if (ep.orig) ep = (function (o) { var c = {}, k; for (k in o) c[k] = o[k]; c.url = o.orig; delete c.orig; return c; })(ep);
     now = { type: 'pod', ep: ep }; wantPlay = true; setState('Carregando episódio…');
     lsSet('cx_last', now);
     var pp = lsGet('cx_ppos', {});
@@ -1216,9 +1216,30 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       triedHttp = true; diag('play', 'Tentando ' + (now.type === 'radio' ? 'rádio' : 'episódio') + ' por http.');
       au.src = src.replace(/^https:/, 'http:'); au.load(); safePlay(); return;
     }
+    // Episódio: pede ao serviço o endereço final (depois dos redirecionamentos) e tenta esse, por https e por http
+    if (now.type === 'pod' && !triedFinal && svcReady()) {
+      triedFinal = true; setState('Tentando outro caminho…');
+      var ep0 = now.ep;
+      jsonp(svc('a=final&u=' + encodeURIComponent(src)), 20000, function (j) {
+        if (!now || now.ep !== ep0 || !wantPlay) return;
+        var f = j && j.url;
+        if (f && f !== src) {
+          diag('play', 'Tentando endereço final do episódio: ' + f.split('/')[2] + '.');
+          var ne = {}, kk; for (kk in ep0) ne[kk] = ep0[kk];
+          ne.orig = ep0.url; ne.url = f; now.ep = ne;
+          triedHttp = false; au.src = f; au.load(); safePlay();
+        } else podFail();
+      });
+      return;
+    }
+    if (now.type === 'pod') { podFail(); return; }
     setState('Não foi possível tocar'); wantPlay = false; updPlayer();
     diag('play', 'Falhou ao tocar: ' + (now.type === 'radio' ? now.st[1] : now.ep.name) + ' (código ' + (au.error ? au.error.code : '?') + ').');
   });
+  function podFail() {
+    setState('Este iPad não aceita o servidor deste podcast'); wantPlay = false; updPlayer();
+    diag('play', 'Episódio não tocou: o servidor (' + String(now.ep.url).split('/')[2] + ') não é aceito por este aparelho.');
+  }
   on(au, 'ended', function () {
     if (now && now.type === 'pod') { var pp = lsGet('cx_ppos', {}); pp[now.ep.id] = -1; lsSet('cx_ppos', pp); wantPlay = false; setState('Terminou'); updPlayer(); }
     else if (wantPlay) { load(now.st[2]); }
@@ -1597,6 +1618,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(); });
   $('sTheme').value = S.theme;
   on($('sTheme'), 'change', function () { S.theme = this.value; saveS(); var m0 = mapStyle(); themeNow = null; applyTheme(); if (map && mapStyle() !== m0) setTiles(); });
+  if (S.tiles === 'carto') { S.tiles = 'auto'; saveS(); }
   $('sTiles').value = S.tiles || 'auto';
   on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
@@ -1645,7 +1667,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v2.0'); $('verTxt').textContent = 'versão 2.0';
+  diag('ver', 'Central v2.1'); $('verTxt').textContent = 'versão 2.1';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>

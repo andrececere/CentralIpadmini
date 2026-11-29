@@ -42,6 +42,7 @@ function doGet(e) {
     else if (p.a === 'route') out = route(+p.flat, +p.flon, +p.tlat, +p.tlon);
     else if (p.a === 'rss') out = rss((e.parameters && e.parameters.u) || [], +p.n || 25);
     else if (p.a === 'wx') out = weather(parseFloat(p.lat), parseFloat(p.lon));
+    else if (p.a === 'final') out = finalUrl(p.u || '');
     else out = { ok: true, servico: 'Central rotas', versao: 3 };
   } catch (err) {
     out = { error: String(err) };
@@ -110,6 +111,22 @@ function route(flat, flon, tlat, tlon) {
     try { out.osrm = fetchJson(u); } catch (e2) {}
   }
   return out;
+}
+
+/* ---------- Podcasts: endereço final do áudio ----------
+   Segue os redirecionamentos (contadores de audiência etc.) sem baixar o episódio. */
+function finalUrl(u) {
+  if (!/^https?:\/\//.test(u)) return { error: 'endereço inválido' };
+  for (var i = 0; i < 8; i++) {
+    var r = UrlFetchApp.fetch(u, { headers: { 'User-Agent': UA, 'Range': 'bytes=0-1' }, muteHttpExceptions: true, followRedirects: false });
+    var c = r.getResponseCode();
+    if (c < 300 || c >= 400) break;
+    var h = r.getAllHeaders(), loc = h.Location || h.location;
+    if (!loc) break;
+    if (/^\//.test(loc)) loc = u.match(/^https?:\/\/[^\/]+/)[0] + loc;
+    u = loc;
+  }
+  return { url: u };
 }
 
 /* ---------- Notícias (RSS/Atom) ----------
