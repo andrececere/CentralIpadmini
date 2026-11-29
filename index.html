@@ -389,6 +389,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       então a Central pede ao Google, que busca para ela. <b>Já está configurado — não precisa mexer.</b>
       Só troque o endereço se criar um serviço novo (instruções em github.com/andrececere/CentralIpadmini → scripts → servico-rotas.gs).</div>
       <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <div class="small" style="margin-top:8px">Chave de acesso (protege o serviço; fica só neste iPad):</div>
+      <input class="srch wide" id="sKey" type="text" placeholder="chave" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button>
       <div class="small" id="proxyMsg"></div>
     </div>
@@ -544,6 +546,10 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   if (!S.v16) { S.v16 = 1; if (S.map === 'dark') S.map = 'auto'; if (!S.theme) S.theme = 'auto'; saveS(); }
   if (!S.theme) S.theme = 'auto';
   if (!S.map) S.map = 'auto';
+  (function () {
+    var m = /[#&]chave=([A-Za-z0-9]+)/.exec(location.hash || '');
+    if (m) { S.key = m[1]; saveS(); try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; } }
+  })();
   var themeNow = null;
   function sunHours(d, lat, lon) {
     var rad = Math.PI / 180, N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000), lh = lon / 15, out = [], k;
@@ -800,14 +806,20 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   // O iOS 9 recusa os certificados dos serviços abertos; o "serviço de rotas" (Google Apps Script
   // na conta do usuário) faz a ponte. Sem ele, tenta direto (funciona em aparelhos mais novos).
   function proxyUrl() { return (S.proxy || '').replace(/^\s+|\s+$/g, ''); }
+  // chave de acesso do serviço: fica só neste aparelho (não vai para o GitHub)
+  function svc(q) { return proxyUrl() + '?k=' + encodeURIComponent(S.key || '') + '&' + q; }
+  function svcErr(j, err) {
+    var e = err || (j && j.error) || '';
+    return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : e;
+  }
   function getRoutes(from, to, cb) {
     if (proxyUrl()) {
-      jsonp(proxyUrl() + '?a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1], 30000, function (j, err) {
+      jsonp(svc('a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1]), 30000, function (j, err) {
         var r = [];
         if (j && j.data) r = j.src === 'osrm' ? parseOsrm(j.data) : parseValhalla(j.data);
         if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); }
-        else diag('route', 'Rotas: serviço de rotas falhou (' + (err || (j && j.error) || 'sem rota') + ').');
-        cb(r, err || (j && j.error));
+        else diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + ').');
+        cb(r, svcErr(j, err));
       });
       return;
     }
@@ -823,9 +835,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   function geocode(q, cb) {
     var c = pos || (map ? [map.getCenter().lat, map.getCenter().lng] : [-31.77, -52.34]);
     if (proxyUrl()) {
-      jsonp(proxyUrl() + '?a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q), 30000, function (j, err) {
+      jsonp(svc('a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q)), 30000, function (j, err) {
         if (j && j.results) { netOk(); diag('geo', 'Busca de endereço: ok pelo serviço de rotas.'); cb(j.results); }
-        else { diag('geo', 'Busca: serviço de rotas falhou (' + (err || (j && j.error)) + ').'); cb(null, err || (j && j.error)); }
+        else { diag('geo', 'Busca: serviço de rotas falhou (' + svcErr(j, err) + ').'); cb(null, svcErr(j, err)); }
       });
       return;
     }
@@ -1399,9 +1411,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     if (!proxyUrl()) { $('newsList').innerHTML = '<div class="small">As notícias precisam do Serviço de rotas (Ajustes).</div>'; return; }
     var q = '', i;
     for (i = 0; i < urls.length; i++) q += '&u=' + encodeURIComponent(urls[i]);
-    jsonp(proxyUrl() + '?a=rss&n=30' + q, 40000, function (j, err) {
+    jsonp(svc('a=rss&n=30' + q), 40000, function (j, err) {
       newsTimer = setTimeout(loadNews, (j && j.items ? 20 : 5) * 60000);
-      if (!j || !j.items) { diag('news', 'Notícias: ' + (err || (j && j.error) || 'falhou') + '.'); if (!news.length) $('newsList').innerHTML = '<div class="small">Notícias indisponíveis no momento.</div>'; return; }
+      if (!j || !j.items) { diag('news', 'Notícias: ' + (svcErr(j, err) || 'falhou') + '.'); if (!news.length) $('newsList').innerHTML = '<div class="small">Notícias indisponíveis no momento.</div>'; return; }
       netOk();
       var seen = {}, out = [], k, key;
       for (k = 0; k < j.items.length; k++) { key = norm(j.items[k].t).slice(0, 60); if (!seen[key]) { seen[key] = 1; out.push(j.items[k]); } }
@@ -1460,7 +1472,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     if (!/^https?:\/\//.test(u)) { $('feedMsg').textContent = 'Cole um endereço começando com http:// ou https://'; return; }
     if (!proxyUrl()) { $('feedMsg').textContent = 'Configure o Serviço de rotas primeiro.'; return; }
     $('feedMsg').textContent = 'Testando…';
-    jsonp(proxyUrl() + '?a=rss&n=3&u=' + encodeURIComponent(u), 30000, function (j, err) {
+    jsonp(svc('a=rss&n=3&u=' + encodeURIComponent(u)), 30000, function (j, err) {
       if (!j || !j.items || !j.items.length) { $('feedMsg').textContent = '✗ Não funcionou' + (j && j.errors && j.errors[0] ? ' (' + j.errors[0].e + ')' : (err ? ' (' + err + ')' : '')) + '. Esse feed pode não existir mais.'; return; }
       S.feedsX.push({ n: shortSrc(j.items[0].s) || u, u: u }); saveS();
       $('feedUrl').value = ''; $('feedMsg').textContent = '✓ Adicionada: ' + shortSrc(j.items[0].s) + ' (última notícia ' + ago(j.items[0].d) + ').';
@@ -1478,21 +1490,22 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
   $('sProxy').value = S.proxy || '';
+  $('sKey').value = S.key || '';
   function updProxyState(t) { $('proxyState').textContent = t || (proxyUrl() ? 'Configurado' : 'Não configurado'); }
   updProxyState();
   function saveProxy() {
     var v = $('sProxy').value.replace(/^\s+|\s+$/g, '');
     if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
-    S.proxy = v; saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
+    S.proxy = v; S.key = $('sKey').value.replace(/\s/g, ''); saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
   }
   on($('bProxySave'), 'click', saveProxy);
   on($('bProxyTest'), 'click', function () {
     if (!saveProxy() || !S.proxy) return;
     $('proxyMsg').textContent = 'Testando…';
-    jsonp(S.proxy + '?a=geo&q=' + encodeURIComponent('Mercado Público Pelotas'), 30000, function (j, err) {
-      updProxyState(j && j.results ? '✓ Funcionando' : '✗ Sem resposta');
+    jsonp(svc('a=geo&q=' + encodeURIComponent('Mercado Público Pelotas')), 30000, function (j, err) {
+      updProxyState(j && j.results ? '✓ Funcionando' : (j && /acesso negado/.test(j.error || '') ? '✗ Chave incorreta' : '✗ Sem resposta'));
       $('proxyMsg').textContent = j && j.results ? '✓ Funcionando! (' + j.results.length + ' resultado(s) no teste)' :
-        '✗ Não respondeu (' + (err || (j && j.error) || '?') + '). Confira se a implantação está como “Qualquer pessoa”.';
+        '✗ Não respondeu (' + (svcErr(j, err) || '?') + ').';
     });
   });
   on($('bClrFav'), 'click', function () { if (confirm('Limpar todas as rádios favoritas?')) { lsSet('cx_favs', []); renderFavs(); } });
@@ -1513,7 +1526,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v1.7'); $('verTxt').textContent = 'versão 1.7';
+  diag('ver', 'Central v1.8'); $('verTxt').textContent = 'versão 1.8';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>

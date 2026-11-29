@@ -13,15 +13,32 @@
  *     - Executar como: Eu
  *     - Quem pode acessar: Qualquer pessoa
  *  4. Clique em "Implantar", autorize com sua conta e copie o "URL do app da Web".
- *  5. Na Central, em Ajustes > Serviço de rotas, cole o endereço e toque em Testar.
+ *  5. (Proteção) Configurações do projeto > Propriedades do script > adicione CHAVE com uma senha curta.
+ *  6. Na Central, em Ajustes > Avançado, cole o endereço e a mesma chave e toque em Testar.
  */
 
 var UA = 'CentralIpadmini/1.5 (github.com/andrececere/CentralIpadmini)';
 
+// Proteção: a chave fica nas "Propriedades do script" (Configurações do projeto), NÃO neste código.
+// Sem a chave certa, o serviço responde "acesso negado". Também há um limite de pedidos por minuto.
+var LIMITE_POR_MINUTO = 120;
+
+function bloqueado(p) {
+  var chave = PropertiesService.getScriptProperties().getProperty('CHAVE');
+  if (chave && p.k !== chave) return 'acesso negado';
+  var cache = CacheService.getScriptCache(), k = 'rl:' + Math.floor(Date.now() / 60000);
+  var n = +(cache.get(k) || 0) + 1;
+  cache.put(k, String(n), 120);
+  if (n > LIMITE_POR_MINUTO) return 'muitos pedidos, tente em 1 minuto';
+  return '';
+}
+
 function doGet(e) {
   var p = (e && e.parameter) || {}, out;
   try {
-    if (p.a === 'geo') out = geocode(p.q || '', parseFloat(p.lat), parseFloat(p.lon));
+    var b = bloqueado(p);
+    if (b) out = { error: b };
+    else if (p.a === 'geo') out = geocode(p.q || '', parseFloat(p.lat), parseFloat(p.lon));
     else if (p.a === 'route') out = route(+p.flat, +p.flon, +p.tlat, +p.tlon);
     else if (p.a === 'rss') out = rss((e.parameters && e.parameters.u) || [], +p.n || 25);
     else out = { ok: true, servico: 'Central rotas', versao: 2 };
