@@ -76,22 +76,36 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .nav #ovSearch,.nav #ovGps{display:none}
 .nav #fmini{top:auto;bottom:86px;right:80px}
 /* painel de destino */
-#dest{display:none;position:absolute;z-index:600;top:10px;left:10px;bottom:10px;width:360px;max-width:92%;
-  background:#141414;border-radius:16px;overflow:hidden}
+#dest{display:none;position:absolute;z-index:600;top:10px;left:10px;width:370px;max-width:92%;
+  background:#141518;border-radius:18px;overflow:hidden;-webkit-box-shadow:0 10px 30px rgba(0,0,0,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .dest #dest{display:block}
-#destHead{padding:12px;border-bottom:1px solid #222}
-#dq{width:68%;font-size:17px;padding:10px 12px;border-radius:10px;border:0;background:#262626;color:#fff;-webkit-appearance:none}
-#dGo{width:22%;height:42px;margin-left:4px;border-radius:10px;background:#3b6ff5;font-size:16px}
-#destList{position:absolute;top:68px;left:0;right:0;bottom:64px;overflow-y:scroll;-webkit-overflow-scrolling:touch}
-#destFoot{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:1px solid #222}
-#dClose{position:absolute;left:12px;top:8px;height:48px;padding:0 16px;border-radius:12px;background:#333;font-size:16px}
-#dMaps{position:absolute;left:100px;top:8px;height:48px;padding:0 14px;border-radius:12px;background:#333;font-size:15px;display:none}
-#dStart{position:absolute;right:12px;top:8px;height:48px;padding:0 20px;border-radius:12px;background:#2e9e57;font-size:17px;font-weight:bold;display:none}
-.dr{padding:12px 14px;border-bottom:1px solid #1f1f1f;font-size:16px}
+#destHead{padding:12px;border-bottom:1px solid #24262b}
+#dq{width:68%;font-size:17px;padding:10px 12px;border-radius:11px;border:0;background:#25272c;color:#fff;-webkit-appearance:none}
+#dGo{width:22%;height:42px;margin-left:4px;border-radius:11px;background:#3b6ff5;font-size:16px}
+#destList{overflow-y:scroll;-webkit-overflow-scrolling:touch;max-height:420px}
+#destFoot{position:relative;height:64px;border-top:1px solid #24262b}
+#dClose{position:absolute;left:12px;top:8px;height:48px;padding:0 16px;border-radius:12px;background:#2c2e33;font-size:16px}
+#dMaps{position:absolute;left:100px;top:8px;height:48px;padding:0 14px;border-radius:12px;background:#2c2e33;font-size:15px;display:none}
+#dStart{position:absolute;right:12px;top:8px;height:48px;padding:0 22px;border-radius:12px;background:#2e9e57;font-size:17px;font-weight:bold;display:none}
+.dr{padding:12px 14px;border-bottom:1px solid #1f2125;font-size:16px}
 .dr small{display:block;color:#999;font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dr.sel{background:#1d2b45}
-.dr .rt2{font-size:22px}
 .dsec{font-size:12px;color:#888;letter-spacing:1px;text-transform:uppercase;padding:12px 14px 4px}
+/* destino escolhido + cartões de rota */
+.dhd{padding:14px 16px 6px}
+.dhd b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhd small{display:block;color:#8d9097;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc{position:relative;margin:8px 12px;padding:12px 14px 12px 20px;border-radius:14px;background:#1c1e22;border:2px solid transparent;overflow:hidden}
+.rc i{position:absolute;left:0;top:0;bottom:0;width:6px;background:#5a5e66}
+.rc.on{background:#16243d;border-color:#3fa9f5}
+.rc.on i{background:#3fa9f5}
+.rc .rt{font-size:34px;line-height:36px;white-space:nowrap}
+.rc .ra{position:absolute;right:14px;top:14px;text-align:right;font-size:13px;color:#8d9097;line-height:16px}
+.rc .ra b{display:block;font-size:20px;color:#fff;line-height:24px}
+.rc .rv{font-size:14px;color:#a8abb2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.chip{display:inline-block;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;padding:3px 7px;border-radius:6px;margin:6px 6px 0 0;background:#2c2e33;color:#c9ccd2}
+.chip.g{background:#173d27;color:#5fd38d}
+.chip.y{background:#3d3317;color:#f2c14e}
+.rnote{font-size:12px;color:#7d8087;padding:4px 16px 12px}
 .car{width:34px;height:34px;margin:-17px 0 0 -17px}
 .pin{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#e74c3c;border:3px solid #fff}
 .car div{width:0;height:0;margin:3px auto 0;border-left:12px solid transparent;border-right:12px solid transparent;
@@ -247,11 +261,18 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .light .tg:checked + .sw{background:#34c759}
 .light .chev{color:#b0b2b8}
 .light .frow button{background:#e4e5ea;color:#15171a}
-.light #dest{background:#fff;color:#15171a}
+.light #dest{background:#fff;color:#15171a;-webkit-box-shadow:0 10px 30px rgba(0,0,0,.18);box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .light #destHead,.light #destFoot{border-color:#e6e7eb}
+.light #dq{background:#eef0f3;color:#15171a}
 .light .dr{border-bottom-color:#eceef1}
-.light .dr small{color:#6b6e75}
-.light .dr.sel{background:#e3ecfb}
+.light .dr small,.light .dhd small,.light .rc .ra,.light .rc .rv{color:#6b6e75}
+.light .rc{background:#f3f4f7}
+.light .rc.on{background:#e6f0fd;border-color:#2f8fe0}
+.light .rc.on i{background:#2f8fe0}
+.light .rc .ra b{color:#15171a}
+.light .chip{background:#e4e6ea;color:#4a4d54}
+.light .chip.g{background:#d7f3e2;color:#1d7a43}
+.light .chip.y{background:#fbefcf;color:#8a6410}
 .light #dClose,.light #dMaps{background:#eceef2;color:#15171a}
 
 /* Retrato: mapa em cima, painel embaixo */
@@ -788,7 +809,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
         man.push({ txt: m.instruction, voice: m.verbal_pre_transition_instruction || m.instruction, kind: VKIND[m.type] || 'straight', idx: m.begin_shape_index });
         if (m.street_names && m.length > viaLen) { viaLen = m.length; via = m.street_names[0]; }
       }
-      out.push(prepRoute({ shape: decodePoly(leg.shape, 6), man: man, km: trips[i].summary.length, sec: trips[i].summary.time, via: via, src: 'Valhalla' }));
+      out.push(prepRoute({ shape: decodePoly(leg.shape, 6), man: man, km: trips[i].summary.length, sec: trips[i].summary.time, via: via, toll: !!trips[i].summary.has_toll, src: 'Valhalla' }));
     }
     return out;
   }
@@ -837,11 +858,30 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     var e = err || (j && j.error) || '';
     return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : e;
   }
+  // junta caminhos alternativos de outra fonte, descartando os que são quase o mesmo trajeto
+  function overlap(a, b) {
+    var n = 24, hit = 0, k, p, i, step = Math.max(1, Math.floor(b.shape.length / 400)), d;
+    for (k = 1; k < n; k++) {
+      p = a.shape[Math.floor(a.shape.length * k / n)];
+      for (i = 0; i < b.shape.length; i += step) { d = hav(p, b.shape[i]); if (d < 400 + step * 60) { hit++; break; } }
+    }
+    return hit / (n - 1);
+  }
+  function mergeAlt(base, extra) {
+    var out = base.slice(), i, k, dup;
+    for (i = 0; i < extra.length && out.length < 3; i++) {
+      dup = false;
+      for (k = 0; k < out.length; k++) if (overlap(extra[i], out[k]) > 0.85) { dup = true; break; }
+      if (!dup) out.push(extra[i]);
+    }
+    return out;
+  }
   function getRoutes(from, to, cb) {
     if (proxyUrl()) {
       jsonp(svc('a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1]), 30000, function (j, err) {
         var r = [];
         if (j && j.data) r = j.src === 'osrm' ? parseOsrm(j.data) : parseValhalla(j.data);
+        if (j && j.osrm) r = mergeAlt(r, parseOsrm(j.osrm));
         if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); }
         else diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + ').');
         cb(r, svcErr(j, err));
@@ -904,6 +944,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   }
   function openDest() {
     bodyFlag('dest', true);
+    sizeDest();
     if (!destSel) showRecents();
     setTimeout(function () { try { $('dq').focus(); } catch (e) {} }, 100);
   }
@@ -947,6 +988,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     $('destList').innerHTML = '<div class="msg" style="padding:16px">Calculando rotas…</div>';
     getRoutes(from, [d.lat, d.lon], function (rs, err) {
       if (destSel !== d) return;
+      rs.sort(function (x, y) { return x.sec - y.sec; });
       routes = rs; routeSel = 0;
       if (!rs.length) {
         if (!svcReady() || /chave de acesso/.test(err || '')) {
@@ -962,15 +1004,28 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     });
   }
   function renderRouteOpts() {
-    var html = '<div class="dsec">' + esc(destSel.n) + '</div>', i, r;
+    var html = '<div class="dhd"><b>' + esc(destSel.n) + '</b>' + (destSel.sub ? '<small>' + esc(destSel.sub) + '</small>' : '') + '</div>';
+    var best = 1e12, now = new Date().getTime(), i, r, chips;
+    for (i = 0; i < routes.length; i++) if (routes[i].sec < best) best = routes[i].sec;
     for (i = 0; i < routes.length; i++) {
       r = routes[i];
-      html += '<div class="dr' + (i === routeSel ? ' sel' : '') + '" data-r="' + i + '"><span class="rt2 num">' + fmtMin(r.sec) + '</span> &nbsp;' +
-        fmtKm(r.km * 1000) + ' · chega ' + clock(new Date().getTime() + r.sec * 1000) + '<small>' + (r.via ? 'via ' + esc(r.via) : 'Rota ' + (i + 1)) + '</small></div>';
+      chips = r.sec - best < 60 ? '<span class="chip g">Mais rápida</span>' : '<span class="chip">+' + fmtMin(r.sec - best) + '</span>';
+      if (r.toll) chips += '<span class="chip y">Pedágio</span>';
+      html += '<div class="rc' + (i === routeSel ? ' on' : '') + '" data-r="' + i + '"><i></i>' +
+        '<div class="rt num">' + fmtMin(r.sec) + '</div>' +
+        '<div class="ra">chegada<b class="num">' + clock(now + r.sec * 1000) + '</b></div>' +
+        '<div class="rv">' + fmtKm(r.km * 1000) + (r.via ? ' · via ' + esc(r.via) : '') + '</div>' + chips + '</div>';
     }
+    html += '<div class="rnote">' + (routes.length > 1 ? 'Toque numa opção para ver no mapa.' : 'Só há um caminho razoável até este destino.') + '</div>';
     $('destList').innerHTML = html;
     $('dStart').style.display = 'block';
   }
+  // a lista ocupa só o necessário, sem passar da altura do mapa
+  function sizeDest() {
+    var h = $('mapWrap').clientHeight - 20 - 68 - 64;
+    $('destList').style.maxHeight = Math.max(120, h) + 'px';
+  }
+  on(window, 'resize', function () { if (document.body.className.indexOf('dest') >= 0) sizeDest(); });
   var gpsWaiters = [];
   function waitGpsThen(fn) { gpsWaiters.push(fn); }
   on($('ovSearch'), 'click', openDest);
@@ -1589,7 +1644,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v1.9'); $('verTxt').textContent = 'versão 1.9';
+  diag('ver', 'Central v2.0'); $('verTxt').textContent = 'versão 2.0';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>

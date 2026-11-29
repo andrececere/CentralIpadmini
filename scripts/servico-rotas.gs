@@ -97,13 +97,19 @@ function route(flat, flon, tlat, tlon) {
     locations: [{ lat: flat, lon: flon }, { lat: tlat, lon: tlon }], costing: 'auto', alternates: 2,
     directions_options: { language: 'pt-BR', units: 'kilometers' }
   };
+  var u = 'https://routing.openstreetmap.de/routed-car/route/v1/driving/' + flon + ',' + flat + ';' + tlon + ',' + tlat +
+    '?overview=full&geometries=polyline6&steps=true&alternatives=true';
+  var out;
   try {
-    return { src: 'valhalla', data: fetchJson('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q))) };
+    out = { src: 'valhalla', data: fetchJson('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q))) };
   } catch (e1) {
-    var u = 'https://routing.openstreetmap.de/routed-car/route/v1/driving/' + flon + ',' + flat + ';' + tlon + ',' + tlat +
-      '?overview=full&geometries=polyline6&steps=true&alternatives=true';
     return { src: 'osrm', data: fetchJson(u) };
   }
+  // em viagens longas o Valhalla costuma dar um caminho só: busca alternativas na outra fonte
+  if (!out.data.alternates || !out.data.alternates.length) {
+    try { out.osrm = fetchJson(u); } catch (e2) {}
+  }
+  return out;
 }
 
 /* ---------- Notícias (RSS/Atom) ----------
