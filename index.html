@@ -349,6 +349,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   if (!S.map) S.map = 'dark';
   if (S.follow == null) S.follow = true;
   if (S.voice == null) S.voice = true;
+  // serviço de rotas (Google Apps Script na conta do André); pode ser trocado nos Ajustes
+  var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbzxJ0ESTxqskm6VpPQ2RCDS3xEeH0IsKBCjG0SpZlCn627k33OiyRErCzQf1U62KXqZlw/exec';
+  if (S.proxy == null) S.proxy = PROXY_PADRAO;
   function saveS() { lsSet('cx_set', S); }
 
   var diagL = {};
