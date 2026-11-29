@@ -200,6 +200,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   <h3>Mapa</h3>
   <label class="srow">Visual do mapa
     <select id="sMap"><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+  <label class="srow">Fonte do mapa
+    <select id="sTiles"><option value="auto">Automático</option><option value="carto">CARTO</option>
+      <option value="osm">OpenStreetMap (só claro)</option><option value="esri">Esri</option></select></label>
   <label class="srow">Seguir minha posição ao abrir <input type="checkbox" id="sFollow"></label>
   <h3>Diagnóstico</h3>
   <p class="small" id="diag"></p>
@@ -305,20 +308,55 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   }
 
   /* ---------- Mapa e GPS ---------- */
-  var map = null, car = null, tiles = null, follow = !!S.follow, pos = null, lastFix = 0, httpTiles = false, tileErr = 0;
-  function tileUrl() {
-    return (httpTiles ? 'http' : 'https') + '://{s}.basemaps.cartocdn.com/' + (S.map === 'light' ? 'light_all' : 'dark_all') + '/{z}/{x}/{y}.png';
+  var map = null, car = null, tiles = [], follow = !!S.follow, pos = null, lastFix = 0, tileErr = 0, tileOk = 0;
+  // Fontes de mapa, todas por https (por http a CARTO exige chave paga e mostra "API KEY REQUIRED").
+  // No modo automático, se uma fonte falhar no iOS 9, passa para a próxima e lembra a que funcionou.
+  var PROV = {
+    carto: { nome: 'CARTO', layers: function () { return [['https://{s}.basemaps.cartocdn.com/' + (S.map === 'light' ? 'light_all' : 'dark_all') + '/{z}/{x}/{y}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }]]; } },
+    osm: { nome: 'OpenStreetMap', layers: function () { return [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }]]; } },
+    esri: { nome: 'Esri', layers: function () {
+      var b = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+      return S.map === 'light' ? [[b + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Mapa © Esri' }]] :
+        [[b + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Mapa © Esri' }],
+         [b + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }]];
+    } }
+  };
+  var ORDEM = ['carto', 'osm', 'esri'];
+  var provAtual = null;
+  function escolherProv() {
+    if (S.tiles && S.tiles !== 'auto' && PROV[S.tiles]) return S.tiles;
+    var ok = lsGet('cx_tiles_ok', null);
+    return ok && PROV[ok] ? ok : 'carto';
   }
-  function setTiles() {
-    if (tiles) map.removeLayer(tiles);
-    tileErr = 0;
-    tiles = L.tileLayer(tileUrl(), { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap © CARTO', updateWhenIdle: true, keepBuffer: 1 });
-    tiles.on('tileerror', function () {
-      tileErr++;
-      if (tileErr > 6 && !httpTiles) { httpTiles = true; diag('map', 'Mapa: usando endereço alternativo (http).'); setTiles(); }
-    });
-    tiles.on('tileload', function () { netOk(); });
-    tiles.addTo(map);
+  function setTiles(id) {
+    var i;
+    for (i = 0; i < tiles.length; i++) map.removeLayer(tiles[i]);
+    tiles = []; tileErr = 0; tileOk = 0;
+    provAtual = id || escolherProv();
+    var ls = PROV[provAtual].layers();
+    for (i = 0; i < ls.length; i++) {
+      var o = ls[i][1]; o.updateWhenIdle = true; o.keepBuffer = 1;
+      var t = L.tileLayer(ls[i][0], o);
+      t.on('tileerror', onTileErr);
+      t.on('tileload', onTileLoad);
+      t.addTo(map); tiles.push(t);
+    }
+    diag('map', 'Mapa: ' + PROV[provAtual].nome + (S.tiles && S.tiles !== 'auto' ? ' (escolhido nos ajustes).' : ' (automático).'));
+  }
+  function onTileLoad() {
+    netOk(); tileOk++;
+    if (tileOk === 4 && (!S.tiles || S.tiles === 'auto')) lsSet('cx_tiles_ok', provAtual);
+  }
+  function onTileErr() {
+    tileErr++;
+    if (tileErr > 6 && tileOk < 2 && (!S.tiles || S.tiles === 'auto')) {
+      var k = ORDEM.indexOf(provAtual);
+      if (k < ORDEM.length - 1) {
+        diag('map', 'Mapa: ' + PROV[provAtual].nome + ' não carregou; tentando ' + PROV[ORDEM[k + 1]].nome + '.');
+        try { localStorage.removeItem('cx_tiles_ok'); } catch (e) {}
+        setTiles(ORDEM[k + 1]);
+      } else diag('map', 'Mapa: nenhuma fonte carregou (sem internet?).');
+    }
   }
   function initMap() {
     var start = lsGet('cx_pos', [-31.7654, -52.3376]);
@@ -688,7 +726,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 
   /* ---------- Ajustes ---------- */
   $('sMap').value = S.map; $('sFollow').checked = !!S.follow;
-  on($('sMap'), 'change', function () { S.map = this.value; saveS(); httpTiles = false; if (map) setTiles(); });
+  on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(provAtual); });
+  $('sTiles').value = S.tiles || 'auto';
+  on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
   on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
   on($('bClrFav'), 'click', function () { if (confirm('Limpar todas as rádios favoritas?')) { lsSet('cx_favs', []); renderFavs(); } });
   on($('bClrPod'), 'click', function () { if (confirm('Limpar todos os podcasts assinados?')) { lsSet('cx_subs', []); if (cur === 'pod') renderSubs(); } });
@@ -705,7 +745,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   if (last) { now = last; wantPlay = false; updPlayer(); setState('Toque ▶ para continuar'); }
   loadRadios();
   loadWx();
-  diag('ver', 'Central v1.0');
+  diag('ver', 'Central v1.1');
 })();
 </script>
 </body>
