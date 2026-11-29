@@ -132,6 +132,15 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #npName{font-size:20px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #npSub{font-size:14px;color:#aaa;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #npState{font-size:13px;color:#f2a654;margin-top:6px;height:16px}
+#npProg{display:none;position:relative;margin:4px 0 0 96px;height:34px}
+#np.prog #npProg{display:block}
+#np.prog #npState{display:none}
+#npBar{position:absolute;left:0;right:0;top:0;height:18px}
+#npBar b{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:#3a3a3c;overflow:hidden}
+#npFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:2px}
+#npCur,#npLeft{position:absolute;top:18px;font-size:14px;color:#9a9da3}
+#npCur{left:0}
+#npLeft{right:0}
 #npCtrl{position:absolute;left:16px;right:16px;bottom:10px;text-align:center}
 .pc{width:56px;height:56px;border-radius:28px;background:#2a2a2a;margin:0 8px;vertical-align:middle;padding:0;color:#fff}
 .pc .ic{width:24px;height:24px}
@@ -235,6 +244,9 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .light #npArt,.light .fav .fi,.light .row .ri{background-color:#e4e5ea;color:#3a3d43}
 .light .npArtIc{color:#9a9da3}
 .light .pc{background:#eceef2;color:#15171a}
+.light #npBar b{background:#dfe1e6}
+.light #npFill{background:#15171a}
+.light #npCur,.light #npLeft{color:#6b6e75}
 .light #bPlay,.light .mini .pp,.light #fmPlay{background:#15171a;color:#fff}
 .light .fav{color:#3a3d43}
 .light .nw{border-top-color:#eceef1}
@@ -328,6 +340,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
       <div id="npName">Nada tocando</div>
       <div id="npSub">Escolha uma rádio ou podcast</div>
       <div id="npState"></div>
+      <div id="npProg"><div id="npBar"><b><i id="npFill"></i></b></div><span id="npCur" class="num">0:00</span><span id="npLeft" class="num"></span></div>
       <div id="npCtrl">
         <button class="pc" id="bPrev"><span class="ic" data-ic="prev"></span></button>
         <button class="pc" id="bPlay"><span class="ic" data-ic="play"></span></button>
@@ -1138,7 +1151,38 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
     im.onload = function () { el.style.backgroundImage = 'url("' + url.replace(/"/g, '') + '")'; el.textContent = ''; };
     im.src = url;
   }
-  function setState(t) { $('npState').textContent = t; }
+  function setState(t) { $('npState').textContent = t; npTxt = t; updProg(true); }
+  // tempo do episódio: só para podcast, e o texto muda no máximo 1 vez por segundo
+  var npTxt = '', progSec = -1;
+  function fmtT(s) {
+    s = Math.max(0, Math.floor(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (h ? h + ':' + pad(m) : m) + ':' + pad(x);
+  }
+  function podDur() { var d = au.duration; return d && isFinite(d) ? d : (now && now.ep && now.ep.dur) || 0; }
+  function updProg(force) {
+    var show = now && now.type === 'pod' && (npTxt === '' || npTxt === 'Pausado') && podDur() > 0;
+    var np = $('np'), want = show ? 'card prog' : 'card';
+    if (np.className !== want) np.className = want;
+    if (!show) { progSec = -1; return; }
+    var cur = au.currentTime || 0, sec = Math.floor(cur);
+    if (!force && sec === progSec) return;
+    progSec = sec;
+    var d = podDur();
+    $('npFill').style.width = Math.min(100, cur / d * 100) + '%';
+    $('npCur').textContent = fmtT(cur);
+    $('npLeft').textContent = '−' + fmtT(d - cur);
+  }
+  on(au, 'timeupdate', function () { updProg(false); });
+  on(au, 'loadedmetadata', function () { updProg(true); });
+  // tocar na linha pula para aquele ponto
+  on($('npBar'), 'click', function (e) {
+    var d = podDur(); if (!d || !now || now.type !== 'pod') return;
+    var r = this.getBoundingClientRect(), f = (e.clientX - r.left) / (r.right - r.left);
+    f = Math.max(0, Math.min(0.995, f));
+    try { au.currentTime = f * d; } catch (er) {}
+    if (!wantPlay) savePodPos();
+    updProg(true);
+  });
   function updPlayer() {
     var name = 'Nada tocando', sub = 'Escolha uma rádio ou podcast', art = null;
     if (now && now.type === 'radio') { name = now.st[1]; sub = [now.st[5], now.st[4]].filter(Boolean).join(' · ') || 'Rádio'; art = now.st[3]; }
@@ -1667,7 +1711,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v2.1'); $('verTxt').textContent = 'versão 2.1';
+  diag('ver', 'Central v2.2'); $('verTxt').textContent = 'versão 2.2';
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>
