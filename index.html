@@ -1005,11 +1005,12 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
   }
   function renderRouteOpts() {
     var html = '<div class="dhd"><b>' + esc(destSel.n) + '</b>' + (destSel.sub ? '<small>' + esc(destSel.sub) + '</small>' : '') + '</div>';
-    var best = 1e12, now = new Date().getTime(), i, r, chips;
+    var best = 1e12, now = new Date().getTime(), i, r, chips, dm;
     for (i = 0; i < routes.length; i++) if (routes[i].sec < best) best = routes[i].sec;
     for (i = 0; i < routes.length; i++) {
       r = routes[i];
-      chips = r.sec - best < 60 ? '<span class="chip g">Mais rápida</span>' : '<span class="chip">+' + fmtMin(r.sec - best) + '</span>';
+      dm = Math.max(1, Math.round(r.sec / 60)) - Math.max(1, Math.round(best / 60));
+      chips = dm < 1 ? '<span class="chip g">Mais rápida</span>' : '<span class="chip">+' + fmtMin(dm * 60) + '</span>';
       if (r.toll) chips += '<span class="chip y">Pedágio</span>';
       html += '<div class="rc' + (i === routeSel ? ' on' : '') + '" data-r="' + i + '"><i></i>' +
         '<div class="rt num">' + fmtMin(r.sec) + '</div>' +
