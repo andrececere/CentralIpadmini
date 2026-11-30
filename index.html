@@ -123,6 +123,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #wxT{font-size:34px;line-height:36px}
 #wxI{font-size:24px;margin-right:4px;vertical-align:4px}
 #wxD{font-size:12px;color:#aaa;margin-top:4px;line-height:16px}
+#wxU{font-size:11px;color:#777;margin-top:2px;line-height:14px;white-space:nowrap}
+#wxU.old{color:#f2a654}
 #wxA{position:absolute;left:16px;right:16px;bottom:0;height:38px;line-height:38px;border-top:1px solid rgba(255,255,255,.08);
   font-size:13px;color:#f2a654;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #wxA.calm{color:#7a7a7a}
@@ -248,6 +250,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 .light .card{background:#fff;border-color:#dfe0e5}
 .light .ctitle,.light #greet,.light #newsAge{color:#80838a}
 .light #bigDate,.light #wxD{color:#4a4d53}
+.light #wxU{color:#8a8d93}
+.light #wxU.old{color:#c46a12}
 .light #wxA{border-top-color:#e6e7eb;color:#c4620b}
 .light #wxA.calm{color:#8a8d93}
 .light #npSub,.light .nwM,.light .small,.light .msg,.light .row .rs{color:#6b6e75}
@@ -346,7 +350,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <div id="side">
     <div class="card" id="topCard">
       <div id="greet"></div><div id="bigClock" class="num"></div><div id="bigDate"></div>
-      <div id="wxBox"><div><span id="wxI"></span><span id="wxT" class="num"></span></div><div id="wxD">…</div></div>
+      <div id="wxBox"><div><span id="wxI"></span><span id="wxT" class="num"></span></div><div id="wxD">…</div><div id="wxU"></div></div>
       <div id="wxA"></div>
     </div>
     <div class="card" id="np">
@@ -1582,8 +1586,19 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       }
       $('wxA').textContent = a || 'Sem alertas de tempo para a região';
       $('wxA').className = a ? '' : 'calm';
-      diag('wx', 'Tempo: ok — ' + (j.city || '') + ' (' + src + ').');
+      wxAt = j.updated ? j.updated * 1000 : new Date().getTime(); wxAge();
+      var ua = new Date(wxAt);
+      diag('wx', 'Tempo: ok — ' + (j.city || '') + ' (' + src + '), previsão das ' + pad(ua.getHours()) + ':' + pad(ua.getMinutes()) + '.');
   }
+  // linha discreta: hora da previsão; laranja se passar de 2 h sem atualizar
+  var wxAt = 0;
+  function wxAge() {
+    if (!wxAt) return;
+    var u = new Date(wxAt), old = new Date().getTime() - wxAt > 2 * 3600000, el = $('wxU');
+    el.textContent = (old ? 'sem atualizar desde ' : 'atualizado às ') + pad(u.getHours()) + ':' + pad(u.getMinutes());
+    el.className = old ? 'old' : '';
+  }
+  setInterval(wxAge, 60000);
 
 
   /* ---------- Notícias (RSS via serviço do Google; só texto, sem abrir matérias) ---------- */
@@ -1765,7 +1780,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '2.4';
+  var APP_VER = '2.5';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
