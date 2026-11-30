@@ -1562,8 +1562,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   // longe dali, e com o serviço configurado, pede a previsão da posição atual ao serviço.
   var ROBO = [-31.7654, -52.3376], wxTimer = null, wxFar = false;
   function svcReady() { return !!(proxyUrl() && S.key); }
+  var wxChk = 0;
   function loadWx() {
-    clearTimeout(wxTimer);
+    clearTimeout(wxTimer); wxChk = new Date().getTime();
     wxFar = !!(pos && hav(pos, ROBO) > 60000);
     if (wxFar && svcReady()) {
       jsonp(svc('a=wx&lat=' + pos[0].toFixed(3) + '&lon=' + pos[1].toFixed(3)), 30000, function (j, err) {
@@ -1796,11 +1797,11 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on($('bClrFav'), 'click', function () { if (confirm('Limpar todas as rádios favoritas?')) { lsSet('cx_favs', []); renderFavs(); } });
   on($('bClrPod'), 'click', function () { if (confirm('Limpar todos os podcasts assinados?')) { lsSet('cx_subs', []); if (cur === 'pod') renderSubs(); } });
 
-  on(document, 'visibilitychange', function () { if (!document.hidden) { tick(); if (map) map.invalidateSize(); if (S.news && new Date().getTime() - newsAt > 20 * 60000) loadNews(); } });
+  on(document, 'visibilitychange', function () { if (!document.hidden) { tick(); if (map) map.invalidateSize(); if (S.news && new Date().getTime() - newsAt > 20 * 60000) loadNews(); if (new Date().getTime() - wxChk > 10 * 60000) loadWx(); } });
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '2.6';
+  var APP_VER = '2.7';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
