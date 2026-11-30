@@ -67,29 +67,44 @@ function geocode(q, lat, lon) {
   var cache = CacheService.getScriptCache(), key = 'g:' + Utilities.base64Encode(q.toLowerCase()).slice(0, 200);
   var hit = cache.get(key);
   if (hit) return JSON.parse(hit);
-  var res = [];
+  var res = [], erros = [], temPos = !isNaN(lat) && !isNaN(lon);
+  // 1) OpenStreetMap (Nominatim)
   try {
-    var vb = '';
-    if (!isNaN(lat) && !isNaN(lon)) vb = '&viewbox=' + (lon - 0.6) + ',' + (lat + 0.6) + ',' + (lon + 0.6) + ',' + (lat - 0.6);
+    var vb = temPos ? '&viewbox=' + (lon - 0.6) + ',' + (lat + 0.6) + ',' + (lon + 0.6) + ',' + (lat - 0.6) : '';
     var j = fetchJson('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR' + vb + '&q=' + encodeURIComponent(q));
     res = j.map(function (r) {
       var parts = String(r.display_name).split(', ');
       return { n: parts[0], sub: parts.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon };
     });
-  } catch (e1) {
-    var bias = (!isNaN(lat) && !isNaN(lon)) ? '&lat=' + lat + '&lon=' + lon : '';
-    var j2 = fetchJson('https://photon.komoot.io/api/?limit=7' + bias + '&q=' + encodeURIComponent(q));
-    res = (j2.features || []).map(function (f) {
-      var pr = f.properties || {};
-      return {
-        n: pr.name || ((pr.street || '') + (pr.housenumber ? ', ' + pr.housenumber : '')),
-        sub: [pr.city, pr.state].filter(function (x) { return x; }).join(', '),
-        lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0]
-      };
-    });
+  } catch (e1) { erros.push('osm'); }
+  // 2) Esri (outra empresa: cobre quando o OpenStreetMap recusa os servidores do Google)
+  if (!res.length) {
+    try {
+      var j3 = fetchJson('https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=7&countryCode=BRA&langCode=pt&outFields=PlaceName,Place_addr' +
+        (temPos ? '&location=' + lon + ',' + lat : '') + '&SingleLine=' + encodeURIComponent(q));
+      res = (j3.candidates || []).filter(function (c) { return c.score >= 70; }).map(function (c) {
+        var at = c.attributes || {}, parts = String(c.address).split(', ');
+        return { n: at.PlaceName || parts[0], sub: (at.Place_addr && at.Place_addr !== at.PlaceName ? at.Place_addr : parts.slice(1).join(', ')), lat: c.location.y, lon: c.location.x };
+      });
+    } catch (e3) { erros.push('esri'); }
   }
+  // 3) Photon
+  if (!res.length) {
+    try {
+      var j2 = fetchJson('https://photon.komoot.io/api/?limit=7' + (temPos ? '&lat=' + lat + '&lon=' + lon : '') + '&q=' + encodeURIComponent(q));
+      res = (j2.features || []).map(function (f) {
+        var pr = f.properties || {};
+        return {
+          n: pr.name || ((pr.street || '') + (pr.housenumber ? ', ' + pr.housenumber : '')),
+          sub: [pr.city, pr.state].filter(function (x) { return x; }).join(', '),
+          lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0]
+        };
+      });
+    } catch (e4) { erros.push('photon'); }
+  }
+  if (!res.length && erros.length === 3) return { error: 'busca indisponível' };
   var out = { results: res };
-  try { cache.put(key, JSON.stringify(out), 21600); } catch (e2) {}
+  if (res.length) { try { cache.put(key, JSON.stringify(out), 21600); } catch (e2) {} }
   return out;
 }
 

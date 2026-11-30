@@ -1009,8 +1009,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     $('destList').innerHTML = '<div class="msg" style="padding:16px">Buscando…</div>';
     geocode(q, function (res, err) {
       if (!res) {
+        diag('geo', 'Busca de endereço falhou: ' + err + '.');
         var needSetup = err === 'NOPROXY' || /chave de acesso/.test(err || '');
-        $('destList').innerHTML = '<div class="msg" style="padding:16px">' + (needSetup ? '' : 'Não foi possível buscar (' + esc(err) + ').') +
+        $('destList').innerHTML = '<div class="msg" style="padding:16px">' + (needSetup ? '' : '<b>Busca indisponível agora.</b> Tente de novo em instantes, ou feche e <b>segure o dedo no mapa</b> para marcar o destino.') +
           (needSetup ? '<a class="help" id="dHelp">' + HELP_TXT + '</a>' : '') + '</div>';
         var hb = $('dHelp'); if (hb) on(hb, 'click', function () { closeDest(false); openSetup(); });
         $('dMaps').style.display = 'block'; return;
@@ -1801,7 +1802,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '2.7';
+  var APP_VER = '2.8';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
