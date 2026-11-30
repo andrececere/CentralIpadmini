@@ -40,6 +40,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .max #mapWrap{right:8px}
 .max #side{display:none}
 #map{position:absolute;top:0;left:0;right:0;bottom:0;background:#1a1a1a}
+.hup #map{-webkit-transition:-webkit-transform .7s ease-out;transition:transform .7s ease-out}
+.hup .leaflet-control-attribution{display:none}
 .ov{position:absolute;z-index:500;background:rgba(15,15,15,.82);border-radius:14px}
 #ovSearch{top:10px;left:10px;right:150px;height:48px;line-height:48px;padding:0 14px;font-size:17px;color:#ddd;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -426,6 +428,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <div class="grp">
     <label class="srow">Seguir minha posição ao abrir<input type="checkbox" id="sFollow" class="tg"><span class="sw"></span></label>
     <label class="srow">Voz nas curvas<input type="checkbox" id="sVoice" class="tg"><span class="sw"></span></label>
+    <label class="srow">Mapa gira com o carro<input type="checkbox" id="sHup" class="tg"><span class="sw"></span></label>
   </div>
 
   <div class="sh">Notícias</div>
@@ -550,6 +553,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   if (!S.map) S.map = 'dark';
   if (S.follow == null) S.follow = true;
   if (S.voice == null) S.voice = true;
+  if (S.hup == null) S.hup = true;
   // serviço de rotas (Google Apps Script na conta do André); pode ser trocado nos Ajustes
   var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbzxJ0ESTxqskm6VpPQ2RCDS3xEeH0IsKBCjG0SpZlCn627k33OiyRErCzQf1U62KXqZlw/exec';
   if (S.proxy == null) S.proxy = PROXY_PADRAO;
@@ -734,7 +738,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     on($('bFollow'), 'click', function () { setFollow(true); if (pos) map.setView(pos, Math.max(map.getZoom(), 16)); });
     setFollow(follow);
   }
-  function setFollow(v) { follow = v; $('bFollow').style.color = v ? '#3fa9f5' : '#fff'; }
+  function setFollow(v) { follow = v; $('bFollow').style.color = v ? '#3fa9f5' : '#fff'; hupApply(null); }
   var prevFix = null, spdSmooth = 0;
   function onPos(p) {
     var c = p.coords, ll = [c.latitude, c.longitude], now = p.timestamp || new Date().getTime(), kmh = null;
@@ -754,6 +758,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       var moving = spdSmooth > 5 && c.heading != null && !isNaN(c.heading);
       el.className = el.className.replace(/ still/g, '') + (moving ? '' : ' still');
       if (moving) { var a = el.firstChild; a.style.webkitTransform = a.style.transform = 'rotate(' + c.heading + 'deg)'; }
+      hupApply(moving ? c.heading : null);
     }
     $('spd').textContent = kmh == null && !spdSmooth ? '–' : Math.round(spdSmooth);
     $('ovGps').textContent = 'GPS ' + (c.accuracy ? '±' + Math.round(c.accuracy) + ' m' : 'ok');
@@ -796,7 +801,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     S.max = v; saveS();
     document.body.className = document.body.className.replace(/ ?max/g, '') + (v ? ' max' : '');
     $('bMax').innerHTML = ic(v ? 'shrink' : 'expand');
-    if (map) setTimeout(function () { map.invalidateSize(); }, 60);
+    if (map) setTimeout(function () { if (hupOn) { hupOn = false; hupApply(null); } else map.invalidateSize(); }, 60);
   }
   on($('bMax'), 'click', function () { setMax(!S.max); });
   function bodyFlag(f, v) {
@@ -1098,6 +1103,30 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   function updVoiceBtn() { $('navVoice').innerHTML = ic(S.voice ? 'sound' : 'mute'); }
   on($('navVoice'), 'click', function () { S.voice = !S.voice; saveS(); $('sVoice').checked = S.voice; updVoiceBtn(); if (S.voice) say('Voz ligada'); });
 
+  // Rumo para cima: na navegação o mapa (maior que a tela, para não sobrar canto vazio) gira em volta do carro.
+  // Só gira acima de ~5 km/h e quando a direção muda 10° ou mais; parado, fica como está.
+  var hupOn = false, hupDeg = 0;
+  function setRot(d) { var m = $('map'); m.style.webkitTransform = m.style.transform = d ? 'rotate(' + (-d) + 'deg)' : ''; }
+  function hupApply(heading) {
+    if (!map) return;
+    var want = !!(nav && S.hup && follow && map);
+    if (want !== hupOn) {
+      hupOn = want; bodyFlag('hup', want);
+      var m = $('map');
+      if (want) {
+        var w = $('mapWrap').clientWidth, h = $('mapWrap').clientHeight, dd = Math.ceil(Math.sqrt(w * w + h * h));
+        m.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;width:' + dd + 'px;height:' + dd + 'px;margin:' + (-dd / 2) + 'px 0 0 ' + (-dd / 2) + 'px';
+      } else { m.style.cssText = ''; hupDeg = 0; }
+      setRot(hupOn ? hupDeg : 0);
+      map.invalidateSize(false);
+      if (pos && follow) map.setView(pos, map.getZoom(), { animate: false });
+    }
+    if (hupOn && heading != null && !isNaN(heading)) {
+      var diff = ((heading - hupDeg) % 360 + 540) % 360 - 180;
+      if (Math.abs(diff) >= 10) { hupDeg += diff; setRot(hupDeg); }
+    }
+  }
+  on(window, 'resize', function () { if (hupOn) { hupOn = false; hupApply(null); } });
   function startNav(r, d) {
     nav = { r: r, d: d, idx: 0, mi: 1, spoken: {}, off: 0, lastRe: 0, arrived: false };
     closeDest(true);
@@ -1110,7 +1139,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (pos) navOnPos(pos, 0, 20); else updNavUi(r.total, 0);
   }
   function endNav(msg) {
-    nav = null; bodyFlag('nav', false);
+    nav = null; bodyFlag('nav', false); hupApply(null);
     routes = []; destSel = null; clearRouteDraw(); setPin(null); $('dStart').style.display = 'none';
     if (msg) diag('route', msg);
   }
@@ -1761,6 +1790,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   /* ---------- Ajustes ---------- */
   $('sMap').value = S.map; $('sFollow').checked = !!S.follow; $('sVoice').checked = !!S.voice;
   on($('sVoice'), 'change', function () { S.voice = this.checked; saveS(); updVoiceBtn(); });
+  $('sHup').checked = !!S.hup;
+  on($('sHup'), 'change', function () { S.hup = this.checked; saveS(); hupApply(null); });
   on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(); });
   $('sTheme').value = S.theme;
   on($('sTheme'), 'change', function () { S.theme = this.value; saveS(); var m0 = mapStyle(); themeNow = null; applyTheme(); if (map && mapStyle() !== m0) setTiles(); });
@@ -1802,7 +1833,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '2.8';
+  var APP_VER = '2.9';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
