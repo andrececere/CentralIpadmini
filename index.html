@@ -123,6 +123,8 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #wxT{font-size:34px;line-height:36px}
 #wxI{font-size:24px;margin-right:4px;vertical-align:4px}
 #wxD{font-size:12px;color:#aaa;margin-top:4px;line-height:16px}
+#offB{display:none;position:absolute;z-index:700;top:62px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(30,30,32,.9);color:#f2c14e;font-size:14px;padding:7px 14px;border-radius:16px;white-space:nowrap;pointer-events:none}
+.off #offB{display:block}
 #wxU{font-size:11px;color:#777;margin-top:2px;line-height:14px;white-space:nowrap}
 #wxU.old{color:#f2a654}
 #wxA{position:absolute;left:16px;right:16px;bottom:0;height:38px;line-height:38px;border-top:1px solid rgba(255,255,255,.08);
@@ -328,6 +330,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 <!-- Início -->
 <div class="scr on" id="s-home">
   <div id="mapWrap">
+    <div id="offB">Sem internet</div>
     <div id="map"></div>
     <div class="ov" id="ovSearch"><span class="ic" data-ic="search"></span>Para onde vamos?</div>
     <div class="ov" id="ovGps">Procurando GPS…</div>
@@ -778,7 +781,14 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   }, 5000);
 
   var lastNet = 0;
-  function netOk() { lastNet = new Date().getTime(); $('dNet').className = 'dot ok'; }
+  function netOk() { lastNet = new Date().getTime(); $('dNet').className = 'dot ok'; offChk(); }
+  // sem internet: aviso discreto; a rota, a voz e o GPS continuam (o GPS do iPad não depende da rede)
+  function offChk() {
+    var off = navigator.onLine === false;
+    $('offB').textContent = nav ? 'Sem internet · seguindo a rota' : 'Sem internet';
+    if (((' ' + document.body.className + ' ').indexOf(' off ') >= 0) !== off) bodyFlag('off', off);
+  }
+  on(window, 'online', offChk); on(window, 'offline', offChk);
   setInterval(function () { if (new Date().getTime() - lastNet > 120000 || navigator.onLine === false) $('dNet').className = 'dot'; }, 10000);
 
   /* ---------- Mapa maximizado ---------- */
@@ -1107,6 +1117,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   function reroute() {
     if (!nav || !pos) return;
     nav.lastRe = new Date().getTime(); nav.off = 0;
+    if (navigator.onLine === false) { offChk(); return; }
     $('navNext').textContent = 'Recalculando rota…';
     say('Recalculando');
     var d = nav.d;
@@ -1565,6 +1576,15 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     xhrJSON('/PortaRetratoIpadmini/weather.json?t=' + new Date().getTime(), 15000, function (j, err) {
       wxTimer = setTimeout(loadWx, (j ? 15 : 3) * 60000);
       if (!j || !j.current) { diag('wx', 'Tempo: ' + err + '.'); if (!$('wxT').textContent) $('wxD').textContent = 'Tempo indisponível'; return; }
+      // arquivo com mais de 1 h (o GitHub às vezes atrasa o robô): busca a previsão pelo serviço e mantém os alertas do INMET
+      if (j.updated && new Date().getTime() - j.updated * 1000 > 3600000 && svcReady()) {
+        var f = j;
+        jsonp(svc('a=wx&lat=' + ROBO[0] + '&lon=' + ROBO[1]), 30000, function (k) {
+          if (k && k.current) { k.alerts = f.alerts; k.city = f.city || k.city; renderWxData(k, 'serviço (robô atrasado)'); }
+          else renderWxData(f, 'robô do GitHub (atrasado)');
+        });
+        return;
+      }
       renderWxData(j, wxFar ? 'Pelotas — configure o serviço para ver a sua cidade' : 'robô do GitHub');
     });
   }
@@ -1780,7 +1800,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '2.5';
+  var APP_VER = '2.6';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
