@@ -1764,6 +1764,21 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(document, 'visibilitychange', function () { if (!document.hidden) { tick(); if (map) map.invalidateSize(); if (S.news && new Date().getTime() - newsAt > 20 * 60000) loadNews(); } });
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
+  /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
+  var APP_VER = '2.4';
+  function checkVer() {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var v = (x.responseText || '').replace(/\s/g, '');
+      if (x.status === 200 && /^[0-9.]+$/.test(v) && v !== APP_VER) {
+        if (wantPlay || nav || document.body.className.indexOf('dest') >= 0) { setTimeout(checkVer, 10 * 60000); return; }
+        location.replace(location.pathname + '?v=' + v);
+      }
+    };
+    try { x.open('GET', 'version.txt?t=' + new Date().getTime(), true); x.send(); } catch (e) {}
+  }
+  setTimeout(checkVer, 60000); setInterval(checkVer, 3 * 3600000);
   /* ---------- Início ---------- */
   applyIcons(document);
   tick();
@@ -1776,7 +1791,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   loadRadios();
   loadWx();
   renderFeedSettings(); loadNews();
-  diag('ver', 'Central v2.3'); $('verTxt').textContent = 'versão 2.3';
+  diag('ver', 'Central v' + APP_VER); $('verTxt').textContent = 'versão ' + APP_VER;
   setMax(!!S.max); updVoiceBtn();
 })();
 </script>
