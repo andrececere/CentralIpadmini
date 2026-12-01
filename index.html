@@ -628,7 +628,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   // impede a página de "quicar", mas deixa as listas rolarem
   on(document, 'touchmove', function (e) {
     var t = e.target;
-    while (t && t !== document.body) { if (t.className && /(^| )(list)( |$)/.test(t.className) || t.id === 'setBox' || t.id === 'newsList') return; t = t.parentNode; }
+    while (t && t !== document.body) { if (t.className && /(^| )(list|crow)( |$)/.test(t.className) || t.id === 'setBox' || t.id === 'tvP' || t.id === 'newsList') return; t = t.parentNode; }
     if (!(e.target.id === 'map' || isInMap(e.target))) e.preventDefault();
   });
   function isInMap(t) { while (t) { if (t.id === 'mapWrap') return true; t = t.parentNode; } return false; }
