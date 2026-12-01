@@ -26,7 +26,15 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .ic svg{width:100%;height:100%}
 .dk .ic{width:30px;height:30px}
 .dk.on:before{content:"";position:absolute;left:-12px;top:16px;width:4px;height:30px;border-radius:2px;background:#fff}
-#bHome{background:#3b6ff5}#bRadio{background:#e53935}#bPod{background:#8e44ad}#bSet{background:#555}
+#bHome{background:#3b6ff5}#bRadio{background:#e53935}#bPod{background:#8e44ad}#bTv{background:#0f9d8a}#bSet{background:#555}
+#s-tv .head{height:166px}
+#s-tv .list{top:170px}
+#tvP{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:2000}
+#tvP video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000}
+#tvBar{position:absolute;left:0;right:0;top:0;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 120px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-transition:opacity .4s;transition:opacity .4s}
+#tvBar.hide{opacity:0}
+#tvClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
+#tvMsg{position:absolute;left:0;right:0;top:45%;text-align:center;color:#ccc;font-size:17px;pointer-events:none}
 #dots{position:absolute;bottom:10px;left:0;right:0;font-size:11px;color:#aaa;line-height:1.7}
 .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#c0392b;margin-right:4px}
 .dot.ok{background:#2ecc71}
@@ -325,6 +333,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <button class="dk on" id="bHome" data-s="home"><span class="ic" data-ic="home"></span></button>
   <button class="dk" id="bRadio" data-s="radio"><span class="ic" data-ic="radio"></span></button>
   <button class="dk" id="bPod" data-s="pod"><span class="ic" data-ic="mic"></span></button>
+  <button class="dk" id="bTv" data-s="tv"><span class="ic" data-ic="tv"></span></button>
   <button class="dk" id="bSet" data-s="set"><span class="ic" data-ic="sliders"></span></button>
   <div id="dots"><span class="dot" id="dNet"></span>Internet<br><span class="dot" id="dGps"></span>GPS</div>
 </div>
@@ -396,6 +405,15 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 </div>
 
 <!-- Podcasts -->
+<div class="scr" id="s-tv">
+  <div class="head">
+    <h1>TV</h1>
+    <input class="srch" id="tq" type="search" placeholder="Buscar canal" autocomplete="off" autocorrect="off">
+    <div class="crow" id="tCat"></div>
+  </div>
+  <div class="list" id="tList"></div>
+</div>
+<div id="tvP"><div id="tvMsg"></div><div id="tvBar"><span id="tvName"></span><button id="tvClose">Fechar</button></div></div>
 <div class="scr" id="s-pod">
   <div class="head">
     <h1 id="pTitle">Podcasts</h1>
@@ -516,6 +534,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   var NW = ' fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
   var ICON = {
     home: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="currentColor"/>',
+    tv: '<rect x="3" y="6" width="18" height="12" rx="2.5"' + SW + '/><path d="M9 21h6M8 3l4 3 4-3"' + SW + '/>',
     radio: '<rect x="3" y="8" width="18" height="12" rx="2.5"' + SW + '/><path d="M7 8 17 3"' + SW + '/><circle cx="15.5" cy="14" r="2.7" fill="currentColor"/><path d="M6.5 12h3.5M6.5 16h3.5"' + SW + '/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7"' + SW + '/>',
     sliders: '<path d="M5 4v16M12 4v16M19 4v16"' + SW + '/><circle cx="5" cy="14" r="2.7" fill="currentColor"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/><circle cx="19" cy="16" r="2.7" fill="currentColor"/>',
@@ -603,6 +622,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (s === 'home' && map) setTimeout(function () { map.invalidateSize(); }, 50);
     if (s === 'radio') renderRadios();
     if (s === 'pod' && !podView) renderSubs();
+    if (s === 'tv') renderTv();
   }
   each(qa('.dk'), function (el) { on(el, 'click', function () { show(el.getAttribute('data-s')); }); });
   // impede a página de "quicar", mas deixa as listas rolarem
@@ -1465,6 +1485,82 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   function lazyLogos(box) {
     each(qa('[data-logo]', box), function (el) { var u = el.getAttribute('data-logo'); if (u) artHtml(el, u, el.textContent); });
   }
+  /* ---------- TV: canais gratuitos 24h (lista do robô, só carrega quando a aba abre) ----------
+     O vídeo só existe enquanto está aberto; ao fechar, é removido e libera a memória. */
+  var tv = null, tvCats = [], tvCat = '', tvView = [], tvShown = 60, tvEl = null, tvHide = null, tvHttp = false;
+  function tvFavs() { return lsGet('cx_tvfav', []); }
+  function renderTv() {
+    if (!tv) {
+      $('tList').innerHTML = '<div class="msg">Carregando canais…</div>';
+      xhrJSON(['tv.json?t=' + Math.floor(new Date().getTime() / 3600000)], 30000, function (j) {
+        tv = j && j.c ? j.c : []; tvCats = (j && j.cats) || [];
+        var h = '<span class="chip" data-c="">Todos</span><span class="chip" data-c="fav">★</span>', i;
+        for (i = 0; i < tvCats.length; i++) h += '<span class="chip" data-c="' + tvCats[i][0] + '">' + esc(tvCats[i][1]) + '</span>';
+        $('tCat').innerHTML = h; paintTv();
+        if (cur === 'tv') renderTv();
+      });
+      return;
+    }
+    var q = norm($('tq').value.replace(/^\s+|\s+$/g, '')), fav = tvFavs(), out = [], i, c, html = '', lab = {};
+    for (i = 0; i < tvCats.length; i++) lab[tvCats[i][0]] = tvCats[i][1];
+    for (i = 0; i < tv.length; i++) {
+      c = tv[i];
+      if (tvCat === 'fav' ? fav.indexOf(c[1]) < 0 : (tvCat && c[3] !== tvCat)) continue;
+      if (q && norm(c[0]).indexOf(q) < 0) continue;
+      out.push(c);
+    }
+    tvView = out;
+    for (i = 0; i < out.length && i < tvShown; i++) {
+      c = out[i];
+      html += '<div class="row" data-t="' + i + '"><div class="ri" data-logo="' + esc(c[2]) + '">' + esc(initials(c[0]).toUpperCase()) + '</div>' +
+        '<div class="rt">' + esc(c[0]) + '</div><div class="rs">' + esc(lab[c[3]] || '') + '</div>' +
+        '<button class="rf' + (fav.indexOf(c[1]) >= 0 ? ' on' : '') + '" data-tf="' + i + '">★</button></div>';
+    }
+    if (!out.length) html = '<div class="msg">' + (tv.length ? (tvCat === 'fav' ? 'Toque na ★ de um canal para guardar aqui.' : 'Nenhum canal encontrado.') : 'Não foi possível carregar os canais agora.') + '</div>';
+    if (out.length > tvShown) html += '<button class="more" id="tMore">Mostrar mais (' + (out.length - tvShown) + ')</button>';
+    $('tList').innerHTML = html; lazyLogos($('tList'));
+    var m = $('tMore'); if (m) on(m, 'click', function () { tvShown += 60; renderTv(); });
+  }
+  function paintTv() { each(qa('#tCat .chip'), function (x) { x.className = 'chip' + (x.getAttribute('data-c') === tvCat ? ' on' : ''); }); }
+  on($('tCat'), 'click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c != null) { tvCat = c; tvShown = 60; paintTv(); renderTv(); } });
+  var tqT = null;
+  on($('tq'), 'input', function () { clearTimeout(tqT); tvShown = 60; tqT = setTimeout(renderTv, 250); });
+  on($('tq'), 'keydown', function (e) { if (e.keyCode === 13) this.blur(); });
+  on($('tList'), 'click', function (e) {
+    var t = e.target, f = t.getAttribute && t.getAttribute('data-tf');
+    if (f != null) {
+      var u = tvView[+f][1], fv = tvFavs(), k = fv.indexOf(u);
+      if (k >= 0) fv.splice(k, 1); else fv.unshift(u);
+      lsSet('cx_tvfav', fv.slice(0, 60)); renderTv(); return;
+    }
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-t') != null)) t = t.parentNode;
+    if (t && t !== this) tvOpen(tvView[+t.getAttribute('data-t')]);
+  });
+  function tvBar() { $('tvBar').className = ''; clearTimeout(tvHide); tvHide = setTimeout(function () { $('tvBar').className = 'hide'; }, 4000); }
+  function tvOpen(c) {
+    if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
+    tvClose();
+    tvHttp = false;
+    $('tvName').textContent = c[0]; $('tvMsg').textContent = 'Carregando…';
+    var v = document.createElement('video');
+    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = true; v.autoplay = true;
+    on(v, 'playing', function () { $('tvMsg').textContent = ''; });
+    on(v, 'error', function () {
+      if (!tvHttp && /^https:/.test(c[1])) { tvHttp = true; v.src = c[1].replace(/^https:/, 'http:'); v.play(); return; }
+      $('tvMsg').textContent = 'Este canal não abriu agora. Tente outro.';
+    });
+    on(v, 'click', tvBar); on(v, 'touchstart', tvBar);
+    $('tvP').insertBefore(v, $('tvP').firstChild);
+    tvEl = v; $('tvP').style.display = 'block';
+    v.src = c[1]; v.play(); tvBar();
+    diag('tv', 'TV: abrindo ' + c[0] + '.');
+  }
+  function tvClose() {
+    clearTimeout(tvHide);
+    if (tvEl) { try { tvEl.pause(); tvEl.removeAttribute('src'); tvEl.load(); } catch (e) {} if (tvEl.parentNode) tvEl.parentNode.removeChild(tvEl); tvEl = null; }
+    $('tvP').style.display = 'none';
+  }
+  on($('tvClose'), 'click', tvClose);
   var rqT = null;
   on($('rq'), 'input', function () { clearTimeout(rqT); rShown = 60; rqT = setTimeout(renderRadios, 250); });
   on($('rq'), 'keydown', function (e) { if (e.keyCode === 13) { this.blur(); renderRadios(); } });
@@ -1833,7 +1929,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '2.9';
+  var APP_VER = '3.0';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {

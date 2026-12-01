@@ -3,7 +3,7 @@
 
 Fontes públicas:
   - iptv-org (lista de canais abertos por país e idioma): Brasil e português
-  - Pluto TV e Samsung TV Plus do Brasil (canais gratuitos com propaganda), via i.mjh.nz
+  (inclui os canais gratuitos do Pluto TV e Samsung TV Plus)
 Formato de saída (enxuto, para o iPad baixar rápido):
   {"updated": ..., "c": [[nome, url, logo, categoria], ...]}
 """
@@ -16,8 +16,6 @@ import unicodedata
 import urllib.request
 
 FONTES = [
-    ("pluto", "https://i.mjh.nz/PlutoTV/br.m3u8"),
-    ("samsung", "https://i.mjh.nz/SamsungTVPlus/br.m3u8"),
     ("iptv", "https://iptv-org.github.io/iptv/countries/br.m3u"),
     ("iptv", "https://iptv-org.github.io/iptv/languages/por.m3u"),
 ]
