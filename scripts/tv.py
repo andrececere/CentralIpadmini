@@ -5,9 +5,14 @@ Fontes públicas:
   - iptv-org (lista de canais abertos por país e idioma): Brasil e português
   (inclui os canais gratuitos do Pluto TV e Samsung TV Plus)
 Formato de saída (enxuto, para o iPad baixar rápido):
-  {"updated": ..., "c": [[nome, url, logo, categoria], ...]}
+  {"updated": ..., "c": [[nome, url, logo, categoria, antigo], ...]}
+  antigo = 1 quando o canal deve abrir em iPads com iOS 9 (vídeo em TS/H.264 e servidor por http
+  ou com certificado que o iOS 9 reconhece); a lista mantém todos, o aparelho só reordena.
 """
 import concurrent.futures as cf
+import socket
+import ssl
+import urllib.parse
 import json
 import re
 import sys
@@ -74,18 +79,91 @@ def categoria(it):
     return "variedades"
 
 
+RUIM = ("let's encrypt", "google trust", "zerossl", "ssl.com")  # raízes que o iOS 9 não conhece
+_cert = {}
+
+
+def cert_ok(host):
+    if host in _cert:
+        return _cert[host]
+    ok = False
+    try:
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, 443), timeout=6) as so:
+            with ctx.wrap_socket(so, server_hostname=host) as ss:
+                emissor = " ".join(v for par in ss.getpeercert().get("issuer", ()) for k, v in par).lower()
+        ok = not any(r in emissor for r in RUIM)
+    except Exception:  # noqa: BLE001
+        ok = False
+    _cert[host] = ok
+    return ok
+
+
+def abre(url, n=65536):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return r.geturl(), r.read(n), r.headers.get("Content-Type", "")
+
+
+def acessivel(url):
+    """O iPad antigo alcança este endereço? (http que não vira https, ou https com certificado aceito)"""
+    if url.startswith("http:"):
+        return True
+    try:
+        final, _, _ = abre("http:" + url[6:], 512)
+        if final.startswith("http:"):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return cert_ok(urllib.parse.urlparse(url).hostname or "")
+
+
+def antigo(final, txt):
+    """Formato: precisa de TS com H.264 (sem HEVC/fMP4, que só chegaram no iOS 10)."""
+    try:
+        if not acessivel(final):
+            return 0
+        if "#EXT-X-STREAM-INF" in txt:
+            linhas = txt.splitlines()
+            var = None
+            for i, l in enumerate(linhas):
+                if l.startswith("#EXT-X-STREAM-INF"):
+                    if re.search(r"hvc1|hev1|dvh1", l, re.I):
+                        continue
+                    alt = re.search(r"RESOLUTION=\d+x(\d+)", l)
+                    if alt and int(alt.group(1)) > 1080:
+                        continue
+                    for j in range(i + 1, len(linhas)):
+                        if linhas[j] and not linhas[j].startswith("#"):
+                            var = urllib.parse.urljoin(final, linhas[j].strip())
+                            break
+                    break
+            if not var:
+                return 0
+            if not acessivel(var):
+                return 0
+            final, ini, _ = abre(var)
+            txt = ini.decode("utf-8", "replace")
+        if "#EXT-X-MAP" in txt or re.search(r"\.(m4s|mp4|cmfv)(\?|$)", txt, re.M):
+            return 0
+        seg = next((l.strip() for l in txt.splitlines() if l.strip() and not l.startswith("#")), None)
+        if seg and not acessivel(urllib.parse.urljoin(final, seg)):
+            return 0
+        return 1
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def testa(it):
     """Canal vale se a lista HLS responde (ou o vídeo começa a chegar)."""
     try:
-        req = urllib.request.Request(it["u"], headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            ini = r.read(2048)
-            ct = r.headers.get("Content-Type", "")
-        if b"#EXTM3U" in ini or "mpegurl" in ct.lower() or "video" in ct.lower() or "mp2t" in ct.lower():
-            return it
+        final, ini, ct = abre(it["u"])
+        if not (b"#EXTM3U" in ini or "mpegurl" in ct.lower() or "video" in ct.lower() or "mp2t" in ct.lower()):
+            return None
     except Exception:  # noqa: BLE001
         return None
-    return None
+    it["a"] = antigo(final, ini.decode("utf-8", "replace")) if b"#EXTM3U" in ini else (1 if acessivel(final) else 0)
+    return it
 
 
 def main():
@@ -111,11 +189,11 @@ def main():
         log("%s: %d canais novos" % (url, len(todos) - n0))
     with cf.ThreadPoolExecutor(32) as ex:
         ok = [r for r in ex.map(testa, todos) if r]
-    log("no ar: %d de %d" % (len(ok), len(todos)))
+    log("no ar: %d de %d (para iPad antigo: %d)" % (len(ok), len(todos), sum(x["a"] for x in ok)))
     ordem = {"pluto": 0, "samsung": 1, "iptv": 2}
     ok.sort(key=lambda x: (ordem.get(x["o"], 3), norm(x["n"])))
     saida = {"updated": int(time.time()), "cats": [[c, r] for c, r, _ in CATS],
-             "c": [[x["n"], x["u"], x["logo"], x["c"]] for x in ok[:MAX]]}
+             "c": [[x["n"], x["u"], x["logo"], x["c"], x["a"]] for x in ok[:MAX]]}
     with open("tv.json", "w", encoding="utf-8") as f:
         json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
     log("tv.json: %d canais" % len(saida["c"]))
