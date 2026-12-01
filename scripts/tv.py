@@ -6,7 +6,7 @@ Fontes públicas:
   (inclui os canais gratuitos do Pluto TV e Samsung TV Plus)
 Formato de saída (enxuto, para o iPad baixar rápido):
   {"updated": ..., "c": [[nome, url, logo, categoria, antigo], ...]}
-  antigo = 1 quando o canal deve abrir em iPads com iOS 9 (vídeo em TS/H.264 e servidor por http
+  antigo = 1 quando o canal deve abrir em iPads com iOS 9 (6º campo: endereço http para eles, se diferente) (vídeo em TS/H.264 e servidor por http
   ou com certificado que o iOS 9 reconhece); a lista mantém todos, o aparelho só reordena.
 """
 import concurrent.futures as cf
@@ -105,17 +105,18 @@ def abre(url, n=65536):
         return r.geturl(), r.read(n), r.headers.get("Content-Type", "")
 
 
+def http_de(url):
+    return url if url.startswith("http:") else "http:" + url[6:]
+
+
 def acessivel(url):
-    """O iPad antigo alcança este endereço? (http que não vira https, ou https com certificado aceito)"""
-    if url.startswith("http:"):
-        return True
+    """iOS 9 só é garantido por http puro: a versão http do endereço precisa responder
+    sem redirecionar para https em nenhum momento."""
     try:
-        final, _, _ = abre("http:" + url[6:], 512)
-        if final.startswith("http:"):
-            return True
+        final, ini, _ = abre(http_de(url), 1024)
+        return final.startswith("http:") and len(ini) > 0
     except Exception:  # noqa: BLE001
-        pass
-    return cert_ok(urllib.parse.urlparse(url).hostname or "")
+        return False
 
 
 def antigo(final, txt):
@@ -142,7 +143,7 @@ def antigo(final, txt):
                 return 0
             if not acessivel(var):
                 return 0
-            final, ini, _ = abre(var)
+            final, ini, _ = abre(http_de(var))
             txt = ini.decode("utf-8", "replace")
         if "#EXT-X-MAP" in txt or re.search(r"\.(m4s|mp4|cmfv)(\?|$)", txt, re.M):
             return 0
@@ -162,7 +163,15 @@ def testa(it):
             return None
     except Exception:  # noqa: BLE001
         return None
-    it["a"] = antigo(final, ini.decode("utf-8", "replace")) if b"#EXTM3U" in ini else (1 if acessivel(final) else 0)
+    # iPad antigo: testa o caminho inteiro por http; se passar, guarda esse endereço à parte
+    it["a"], it["h"] = 0, ""
+    if acessivel(final):
+        try:
+            f2, i2, _ = abre(http_de(final))
+            if (antigo(f2, i2.decode("utf-8", "replace")) if b"#EXTM3U" in i2 else 1):
+                it["a"], it["h"] = 1, http_de(final)
+        except Exception:  # noqa: BLE001
+            pass
     return it
 
 
@@ -193,7 +202,7 @@ def main():
     ordem = {"pluto": 0, "samsung": 1, "iptv": 2}
     ok.sort(key=lambda x: (ordem.get(x["o"], 3), norm(x["n"])))
     saida = {"updated": int(time.time()), "cats": [[c, r] for c, r, _ in CATS],
-             "c": [[x["n"], x["u"], x["logo"], x["c"], x["a"]] for x in ok[:MAX]]}
+             "c": [[x["n"], x["u"], x["logo"], x["c"], x["a"]] + ([x["h"]] if x["a"] and x["h"] != x["u"] else []) for x in ok[:MAX]]}
     with open("tv.json", "w", encoding="utf-8") as f:
         json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
     log("tv.json: %d canais" % len(saida["c"]))

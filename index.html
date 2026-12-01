@@ -1556,7 +1556,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = true; v.autoplay = true;
     on(v, 'playing', function () { $('tvMsg').textContent = ''; });
     on(v, 'error', function () {
-      if (!tvHttp && /^https:/.test(c[1])) { tvHttp = true; v.src = c[1].replace(/^https:/, 'http:'); v.play(); return; }
+      if (!tvHttp && /^https:/.test(src)) { tvHttp = true; v.src = src.replace(/^https:/, 'http:'); v.play(); return; }
       var ec = v.error ? v.error.code : 0, why = { 1: 'cancelado', 2: 'rede/servidor', 3: 'formato de vídeo', 4: 'endereço ou formato não aceito' }[ec] || 'desconhecido';
       $('tvMsg').textContent = 'Este canal não abriu (' + why + ', código ' + ec + '). Tente outro.';
       diag('tv', 'TV: ' + c[0] + ' não abriu — código ' + ec + ' (' + why + ').');
@@ -1564,7 +1564,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     on(v, 'click', tvBar); on(v, 'touchstart', tvBar);
     $('tvP').insertBefore(v, $('tvP').firstChild);
     tvEl = v; $('tvP').style.display = 'block';
-    v.src = c[1]; v.play(); tvBar();
+    var src = OLDIOS && c[5] ? c[5] : c[1];
+    v.src = src; v.play(); tvBar();
     // se em 25 s não começar nem der erro, avisa (no iOS 9 alguns servidores ficam mudos)
     setTimeout(function () { if (tvEl === v && $('tvMsg').textContent === 'Carregando…') $('tvMsg').textContent = 'Este canal não respondeu (tempo esgotado). Tente outro.'; }, 25000);
     diag('tv', 'TV: abrindo ' + c[0] + '.');
@@ -1943,7 +1944,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.2';
+  var APP_VER = '3.3';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
