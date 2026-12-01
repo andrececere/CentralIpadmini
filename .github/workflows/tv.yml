@@ -1,0 +1,37 @@
+name: Atualizar canais de TV
+
+# Monta uma vez por dia a lista de canais de TV gratuitos em português
+# (só os que estão no ar) e salva em tv.json.
+on:
+  schedule:
+    - cron: "41 8 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/tv.yml"
+      - "scripts/tv.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tv
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar lista
+        run: python3 scripts/tv.py
+      - name: Salvar no site
+        run: |
+          [ -f tv.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tv.json
+          git commit -m "Atualiza canais de TV" || exit 0
+          git pull --rebase -q || true
+          git push
