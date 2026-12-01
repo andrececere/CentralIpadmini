@@ -38,6 +38,11 @@ CATS = [  # (código, rótulo, padrão no grupo/nome)
     ("variedades", "Variedades", r"entertain|entreten|variedad|comedy|comedia|reality|lifestyle|general|geral|auditorio"),
     ("religiao", "Religião", r"relig|gospel|crist|catolic|evangel|igreja"),
 ]
+# canais pagos (por assinatura): na lista pública costumam ser retransmissões não autorizadas
+PAGOS = (r"telecine|globonews|globo news|sportv|premiere|combate|megapix|\bespn|\baxn|disney|cartoon network|nickelodeon|nick ?jr|nickonline|"
+         r"tooncast|\bhbo|warner|\btnt\b|space\b|\bfox\b|discovery|history|nat ?geo|national geographic|sony channel|studio universal|"
+         r"universal (tv|channel)|\btlc\b|lifetime|a&e|\bamc\b|paramount|\bmtv\b|multishow|\bgnt\b|canal viva|\bgloob|canal brasil|"
+         r"\bsyfy|\bcnn\b|bandsports|band sports|eurochannel|mytime movie|\btv globo|globoplay|\bsic tv|trace (urban|brazuca|toca)")
 EXCLUIR = r"xxx|adult|porn|erotic|\[geo-?blocked\]|shop|televendas|compras|loja|cassino|casino|aposta|bet"
 
 
@@ -189,6 +194,9 @@ def main():
             if not it["u"].startswith("http") or chave in vistos or re.search(EXCLUIR, norm(it["n"] + " " + it["g"])):
                 continue
             if origem == "iptv" and "[not 24/7]" in it["n"].lower():
+                continue
+            # jmp2.uk = canais oficiais gratuitos do Pluto TV / Samsung TV Plus (mesmo com nome de marca paga)
+            if re.search(PAGOS, norm(it["n"])) and "pluto" not in norm(it["n"]) and "jmp2.uk" not in it["u"]:
                 continue
             vistos.add(chave)
             it["n"] = re.sub(r"\s*\((\d+p|\d+i)\)|\s*\[[^\]]*\]", "", it["n"]).strip()
