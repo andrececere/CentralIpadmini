@@ -30,12 +30,17 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #s-tv .head{height:166px}
 #s-tv .list{top:170px}
 #s-tv .row.dim{opacity:.5}
-#tvP{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:2000}
-#tvP video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000}
-#tvBar{position:absolute;left:0;right:0;top:0;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 120px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-transition:opacity .4s;transition:opacity .4s}
+#tvP{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2002;pointer-events:none}
+#tvBar{pointer-events:auto}
+#tvV{position:fixed;left:0;top:0;width:100%;height:100%;background:#000;z-index:2001}
+#tvV.mini{z-index:900;border-radius:12px}
+#tvX{display:none;position:fixed;z-index:901;width:32px;height:32px;border-radius:16px;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:32px;text-align:center;padding:0}
+#tvMin{position:absolute;right:112px;top:10px;height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:16px}
+#wxBox{cursor:pointer}
+#tvBar{position:absolute;left:0;right:0;top:0;z-index:2002;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 250px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-transition:opacity .4s;transition:opacity .4s}
 #tvBar.hide{opacity:0}
 #tvClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
-#tvMsg{position:absolute;left:0;right:0;top:45%;text-align:center;color:#ccc;font-size:17px;pointer-events:none}
+#tvMsg{position:absolute;z-index:2002;left:0;right:0;top:45%;text-align:center;color:#ccc;font-size:17px;pointer-events:none}
 #dots{position:absolute;bottom:10px;left:0;right:0;font-size:11px;color:#aaa;line-height:1.7}
 .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#c0392b;margin-right:4px}
 .dot.ok{background:#2ecc71}
@@ -414,7 +419,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   </div>
   <div class="list" id="tList"></div>
 </div>
-<div id="tvP"><div id="tvMsg"></div><div id="tvBar"><span id="tvName"></span><button id="tvClose">Fechar</button></div></div>
+<div id="tvP"><div id="tvMsg"></div><div id="tvBar"><span id="tvName"></span><button id="tvMin">Minimizar</button><button id="tvClose">Fechar</button></div></div>
+<button id="tvX">✕</button>
 <div class="scr" id="s-pod">
   <div class="head">
     <h1 id="pTitle">Podcasts</h1>
@@ -624,6 +630,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (s === 'radio') renderRadios();
     if (s === 'pod' && !podView) renderSubs();
     if (s === 'tv') renderTv();
+    placeMini();
   }
   each(qa('.dk'), function (el) { on(el, 'click', function () { show(el.getAttribute('data-s')); }); });
   // impede a página de "quicar", mas deixa as listas rolarem
@@ -822,6 +829,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     S.max = v; saveS();
     document.body.className = document.body.className.replace(/ ?max/g, '') + (v ? ' max' : '');
     $('bMax').innerHTML = ic(v ? 'shrink' : 'expand');
+    setTimeout(placeMini, 120);
     if (map) setTimeout(function () { if (hupOn) { hupOn = false; hupApply(null); } else map.invalidateSize(); }, 60);
   }
   on($('bMax'), 'click', function () { setMax(!S.max); });
@@ -1290,12 +1298,14 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     au.src = url; au.load(); safePlay();
   }
   function playRadio(st) {
+    if (tvEl) tvClose();
     savePodPos();
     now = { type: 'radio', st: st }; wantPlay = true; setState('Conectando…');
     lsSet('cx_last', now);
     load(st[2]); updPlayer();
   }
   function playEp(ep) {
+    if (tvEl) tvClose();
     savePodPos(); triedFinal = false;
     if (ep.orig) ep = (function (o) { var c = {}, k; for (k in o) c[k] = o[k]; c.url = o.orig; delete c.orig; return c; })(ep);
     now = { type: 'pod', ep: ep }; wantPlay = true; setState('Carregando episódio…');
@@ -1547,34 +1557,59 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (t && t !== this) tvOpen(tvView[+t.getAttribute('data-t')]);
   });
   function tvBar() { $('tvBar').className = ''; clearTimeout(tvHide); tvHide = setTimeout(function () { $('tvBar').className = 'hide'; }, 4000); }
+  // um único vídeo: em tela cheia ou encolhido sobre o cartão "Tocando agora" (só muda tamanho, não recarrega)
+  var tvMiniOn = false;
+  function tvFull() {
+    if (!tvEl) return;
+    tvMiniOn = false; tvEl.className = ''; tvEl.style.cssText = ''; tvEl.style.visibility = 'visible'; tvEl.controls = true;
+    $('tvX').style.display = 'none'; $('tvP').style.display = 'block'; tvBar();
+  }
+  function tvMini() {
+    if (!tvEl) return;
+    tvMiniOn = true; tvEl.controls = false; tvEl.className = 'mini';
+    $('tvP').style.display = 'none'; placeMini();
+  }
+  function placeMini() {
+    if (!tvEl || !tvMiniOn) return;
+    var r = $('np').getBoundingClientRect(), ok = cur === 'home' && r.width > 60 && r.height > 60;
+    tvEl.style.visibility = ok ? 'visible' : 'hidden'; $('tvX').style.display = ok ? 'block' : 'none';
+    if (!ok) return;
+    tvEl.style.left = (r.left + 10) + 'px'; tvEl.style.top = (r.top + 34) + 'px';
+    tvEl.style.width = (r.width - 20) + 'px'; tvEl.style.height = (r.height - 44) + 'px';
+    $('tvX').style.left = (r.right - 40) + 'px'; $('tvX').style.top = (r.top + 2) + 'px';
+  }
+  on(window, 'resize', function () { setTimeout(placeMini, 120); });
   function tvOpen(c) {
     if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
     tvClose();
     tvHttp = false;
     $('tvName').textContent = c[0]; $('tvMsg').textContent = 'Carregando…';
-    var v = document.createElement('video');
-    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.controls = true; v.autoplay = true;
+    var v = document.createElement('video'), src = OLDIOS && c[5] ? c[5] : c[1];
+    v.id = 'tvV';
+    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.autoplay = true;
     on(v, 'playing', function () { $('tvMsg').textContent = ''; });
     on(v, 'error', function () {
       if (!tvHttp && /^https:/.test(src)) { tvHttp = true; v.src = src.replace(/^https:/, 'http:'); v.play(); return; }
       var ec = v.error ? v.error.code : 0, why = { 1: 'cancelado', 2: 'rede/servidor', 3: 'formato de vídeo', 4: 'endereço ou formato não aceito' }[ec] || 'desconhecido';
       $('tvMsg').textContent = 'Este canal não abriu (' + why + ', código ' + ec + '). Tente outro.';
       diag('tv', 'TV: ' + c[0] + ' não abriu — código ' + ec + ' (' + why + ').');
+      if (tvMiniOn) tvClose();
     });
-    on(v, 'click', tvBar); on(v, 'touchstart', tvBar);
-    $('tvP').insertBefore(v, $('tvP').firstChild);
-    tvEl = v; $('tvP').style.display = 'block';
-    var src = OLDIOS && c[5] ? c[5] : c[1];
-    v.src = src; v.play(); tvBar();
-    // se em 25 s não começar nem der erro, avisa (no iOS 9 alguns servidores ficam mudos)
+    on(v, 'click', function () { if (tvMiniOn) { show('tv'); tvFull(); } else tvBar(); });
+    on(v, 'touchstart', function () { if (!tvMiniOn) tvBar(); });
+    document.body.appendChild(v);
+    tvEl = v; tvFull();
+    v.src = src; v.play();
     setTimeout(function () { if (tvEl === v && $('tvMsg').textContent === 'Carregando…') $('tvMsg').textContent = 'Este canal não respondeu (tempo esgotado). Tente outro.'; }, 25000);
     diag('tv', 'TV: abrindo ' + c[0] + '.');
   }
   function tvClose() {
-    clearTimeout(tvHide);
+    clearTimeout(tvHide); tvMiniOn = false;
     if (tvEl) { try { tvEl.pause(); tvEl.removeAttribute('src'); tvEl.load(); } catch (e) {} if (tvEl.parentNode) tvEl.parentNode.removeChild(tvEl); tvEl = null; }
-    $('tvP').style.display = 'none';
+    $('tvP').style.display = 'none'; $('tvX').style.display = 'none';
   }
+  on($('tvMin'), 'click', function () { tvMini(); show('home'); });
+  on($('tvX'), 'click', tvClose);
   on($('tvClose'), 'click', tvClose);
   var rqT = null;
   on($('rq'), 'input', function () { clearTimeout(rqT); rShown = 60; rqT = setTimeout(renderRadios, 250); });
@@ -1753,7 +1788,11 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       diag('wx', 'Tempo: ok — ' + (j.city || '') + ' (' + src + '), previsão das ' + pad(ua.getHours()) + ':' + pad(ua.getMinutes()) + '.');
   }
   // linha discreta: hora da previsão; laranja se passar de 2 h sem atualizar
-  var wxAt = 0;
+  var wxAt = 0, wxTap = 0;
+  on($('wxBox'), 'click', function () {
+    var t = new Date().getTime(); if (t - wxTap < 30000) return; wxTap = t;
+    $('wxU').className = ''; $('wxU').textContent = 'atualizando…'; loadWx(); setTimeout(wxAge, 30000);
+  });
   function wxAge() {
     if (!wxAt) return;
     var u = new Date(wxAt), old = new Date().getTime() - wxAt > 2 * 3600000, el = $('wxU');
@@ -1944,7 +1983,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.3';
+  var APP_VER = '3.4';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
