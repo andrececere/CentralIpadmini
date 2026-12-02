@@ -801,6 +801,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   function onPosErr(e) {
     var m = e && e.code === 1 ? 'Localização negada: Ajustes → Privacidade → Localização → Safari.' : 'Sem sinal de GPS no momento.';
     $('ovGps').textContent = e && e.code === 1 ? 'GPS sem permissão' : 'Sem sinal de GPS';
+    gpsNeg = !!(e && e.code === 1); wxAge();
     diag('gps', 'GPS: ' + m);
   }
   function startGps() {
@@ -1745,9 +1746,26 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (wxFar && svcReady()) {
       jsonp(svc('a=wx&lat=' + pos[0].toFixed(3) + '&lon=' + pos[1].toFixed(3)), 30000, function (j, err) {
         if (j && j.current) { wxTimer = setTimeout(loadWx, 15 * 60000); renderWxData(j, 'serviço, pela sua posição'); }
-        else { diag('wx', 'Tempo pelo serviço falhou (' + svcErr(j, err) + '); usando Pelotas.'); loadWxFile(); }
+        else { diag('wx', 'Tempo pelo serviço falhou (' + svcErr(j, err) + '); tentando direto.'); loadWxDirect(); }
       });
-    } else loadWxFile();
+    } else if (wxFar) loadWxDirect();
+    else loadWxFile();
+  }
+  // Sem serviço e longe de Pelotas: aparelhos novos buscam direto (o iOS 9 não aceita esses servidores e cai em Pelotas)
+  function loadWxDirect() {
+    var la = pos[0].toFixed(2), lo = pos[1].toFixed(2);
+    xhrJSON('https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo +
+      '&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,precipitation,weather_code,wind_gusts_10m&forecast_hours=36' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=5', 15000, function (j) {
+      if (!j || !j.current) { diag('wx', 'Tempo direto não disponível neste aparelho; usando Pelotas.'); loadWxFile(); return; }
+      var w = { city: lsGet('cx_wxcity_' + la + lo, '') || 'Sua região', updated: Math.floor(new Date().getTime() / 1000), current: j.current, hourly: j.hourly, daily: j.daily };
+      wxTimer = setTimeout(loadWx, 15 * 60000);
+      renderWxData(w, 'direto, pela sua posição');
+      if (w.city === 'Sua região') xhrJSON('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=pt&latitude=' + la + '&longitude=' + lo, 10000, function (g) {
+        var c = g && (g.city || g.locality);
+        if (c) { lsSet('cx_wxcity_' + la + lo, c); w.city = c; renderWxData(w, 'direto, pela sua posição'); }
+      });
+    });
   }
   function loadWxFile() {
     xhrJSON('/PortaRetratoIpadmini/weather.json?t=' + new Date().getTime(), 15000, function (j, err) {
@@ -1793,7 +1811,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     var t = new Date().getTime(); if (t - wxTap < 30000) return; wxTap = t;
     $('wxU').className = ''; $('wxU').textContent = 'atualizando…'; loadWx(); setTimeout(wxAge, 30000);
   });
+  var gpsNeg = false;
   function wxAge() {
+    if (gpsNeg && !pos) { $('wxU').className = ''; $('wxU').textContent = 'permita a localização para ver o tempo da sua cidade'; return; }
     if (!wxAt) return;
     var u = new Date(wxAt), old = new Date().getTime() - wxAt > 2 * 3600000, el = $('wxU');
     el.textContent = (old ? 'sem atualizar desde ' : 'atualizado às ') + pad(u.getHours()) + ':' + pad(u.getMinutes());
@@ -1983,7 +2003,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.4';
+  var APP_VER = '3.5';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
