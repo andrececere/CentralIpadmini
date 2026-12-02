@@ -1600,12 +1600,39 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     on(v, 'touchstart', function () { if (!tvMiniOn) tvBar(); });
     document.body.appendChild(v);
     tvEl = v; tvFull();
-    v.src = src; v.play();
+    // Safari (iPad/iPhone) toca HLS sozinho; Android/Chrome precisa do hls.js, baixado só agora e só nesses aparelhos
+    var ua = navigator.userAgent, nativo = /(iPad|iPhone|iPod|Macintosh)/.test(ua) && !/Chrome|CriOS|Android|FxiOS/.test(ua);
+    if (!nativo && window.MediaSource && /\.m3u8|m3u|playlist|hls/i.test(src)) {
+      hlsLoad(function (ok) {
+        if (tvEl !== v) return;
+        if (!ok || !window.Hls || !Hls.isSupported()) { v.src = src; v.play(); return; }
+        tvHls = new Hls({ maxBufferLength: 20 });
+        tvHls.on(Hls.Events.ERROR, function (ev, d) {
+          if (!d || !d.fatal) return;
+          $('tvMsg').textContent = 'Este canal não abriu neste aparelho (' + (d.details || d.type) + '). Tente outro.';
+          diag('tv', 'TV (hls.js): ' + c[0] + ' — ' + (d.details || d.type) + '.');
+        });
+        tvHls.loadSource(src); tvHls.attachMedia(v);
+        tvHls.on(Hls.Events.MANIFEST_PARSED, function () { try { v.play(); } catch (e) {} });
+      });
+    } else { v.src = src; v.play(); }
     setTimeout(function () { if (tvEl === v && $('tvMsg').textContent === 'Carregando…') $('tvMsg').textContent = 'Este canal não respondeu (tempo esgotado). Tente outro.'; }, 25000);
     diag('tv', 'TV: abrindo ' + c[0] + '.');
   }
+  var tvHls = null, hlsState = 0, hlsWait = [];
+  function hlsLoad(cb) {
+    if (hlsState === 2) { cb(true); return; }
+    hlsWait.push(cb);
+    if (hlsState === 1) return;
+    hlsState = 1;
+    var sc = document.createElement('script');
+    sc.onload = function () { hlsState = 2; var w = hlsWait; hlsWait = []; for (var i = 0; i < w.length; i++) w[i](true); };
+    sc.onerror = function () { hlsState = 0; var w = hlsWait; hlsWait = []; for (var i = 0; i < w.length; i++) w[i](false); };
+    sc.src = 'vendor/hls.light.min.js'; document.body.appendChild(sc);
+  }
   function tvClose() {
     clearTimeout(tvHide); tvMiniOn = false;
+    if (tvHls) { try { tvHls.destroy(); } catch (e) {} tvHls = null; }
     if (tvEl) { try { tvEl.pause(); tvEl.removeAttribute('src'); tvEl.load(); } catch (e) {} if (tvEl.parentNode) tvEl.parentNode.removeChild(tvEl); tvEl = null; }
     $('tvP').style.display = 'none'; $('tvX').style.display = 'none';
   }
@@ -1746,19 +1773,23 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (wxFar && svcReady()) {
       jsonp(svc('a=wx&lat=' + pos[0].toFixed(3) + '&lon=' + pos[1].toFixed(3)), 30000, function (j, err) {
         if (j && j.current) { wxTimer = setTimeout(loadWx, 15 * 60000); renderWxData(j, 'serviço, pela sua posição'); }
-        else { diag('wx', 'Tempo pelo serviço falhou (' + svcErr(j, err) + '); tentando direto.'); loadWxDirect(); }
+        else { diag('wx', 'Tempo pelo serviço falhou (' + svcErr(j, err) + '); tentando direto.'); loadWxDirect(pos[0], pos[1], null); }
       });
-    } else if (wxFar) loadWxDirect();
+    } else if (wxFar) loadWxDirect(pos[0], pos[1], null);
     else loadWxFile();
   }
   // Sem serviço e longe de Pelotas: aparelhos novos buscam direto (o iOS 9 não aceita esses servidores e cai em Pelotas)
-  function loadWxDirect() {
-    var la = pos[0].toFixed(2), lo = pos[1].toFixed(2);
+  function loadWxDirect(lat, lon, velho) {
+    var la = lat.toFixed(2), lo = lon.toFixed(2);
     xhrJSON('https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo +
       '&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,precipitation,weather_code,wind_gusts_10m&forecast_hours=36' +
       '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=5', 15000, function (j) {
-      if (!j || !j.current) { diag('wx', 'Tempo direto não disponível neste aparelho; usando Pelotas.'); loadWxFile(); return; }
-      var w = { city: lsGet('cx_wxcity_' + la + lo, '') || 'Sua região', updated: Math.floor(new Date().getTime() / 1000), current: j.current, hourly: j.hourly, daily: j.daily };
+      if (!j || !j.current) {
+        diag('wx', 'Tempo direto não disponível neste aparelho' + (velho ? '; mostrando o arquivo do robô.' : '; usando Pelotas.'));
+        if (velho) { wxTimer = setTimeout(loadWx, 15 * 60000); renderWxData(velho, 'robô do GitHub (atrasado)'); } else loadWxFile();
+        return;
+      }
+      var w = { city: (velho && velho.city) || lsGet('cx_wxcity_' + la + lo, '') || 'Sua região', alerts: velho ? velho.alerts : null, updated: Math.floor(new Date().getTime() / 1000), current: j.current, hourly: j.hourly, daily: j.daily };
       wxTimer = setTimeout(loadWx, 15 * 60000);
       renderWxData(w, 'direto, pela sua posição');
       if (w.city === 'Sua região') xhrJSON('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=pt&latitude=' + la + '&longitude=' + lo, 10000, function (g) {
@@ -1772,6 +1803,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       wxTimer = setTimeout(loadWx, (j ? 15 : 3) * 60000);
       if (!j || !j.current) { diag('wx', 'Tempo: ' + err + '.'); if (!$('wxT').textContent) $('wxD').textContent = 'Tempo indisponível'; return; }
       // arquivo com mais de 1 h (o GitHub às vezes atrasa o robô): busca a previsão pelo serviço e mantém os alertas do INMET
+      if (j.updated && new Date().getTime() - j.updated * 1000 > 3600000 && !svcReady()) { loadWxDirect(ROBO[0], ROBO[1], j); return; }
       if (j.updated && new Date().getTime() - j.updated * 1000 > 3600000 && svcReady()) {
         var f = j;
         jsonp(svc('a=wx&lat=' + ROBO[0] + '&lon=' + ROBO[1]), 30000, function (k) {
@@ -2003,7 +2035,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.5';
+  var APP_VER = '3.6';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {

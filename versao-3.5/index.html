@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Central</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Central">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="../vendor/leaflet.css">
+<style>
+/* Somente CSS que o Safari 9 (iOS 9) entende: sem variáveis, grid, gap ou backdrop-filter. */
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#fff;overflow:hidden;
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:rgba(0,0,0,0);-webkit-text-size-adjust:100%}
+button{font-family:inherit;border:0;color:#fff;cursor:pointer}
+.num{font-family:"DIN Condensed","DINCondensed-Bold","Arial Narrow","Helvetica Neue",sans-serif;font-weight:bold}
+
+/* Dock */
+#dock{position:absolute;left:0;top:0;bottom:0;width:86px;background:#0b0b0b;text-align:center}
+#dClock{font-size:24px;margin:14px 0 10px}
+.dk{display:block;width:62px;height:62px;margin:10px auto;border-radius:16px;padding:0;position:relative}
+.ic{display:inline-block;vertical-align:middle;line-height:0}
+.ic svg{width:100%;height:100%}
+.dk .ic{width:30px;height:30px}
+.dk.on:before{content:"";position:absolute;left:-12px;top:16px;width:4px;height:30px;border-radius:2px;background:#fff}
+#bHome{background:#3b6ff5}#bRadio{background:#e53935}#bPod{background:#8e44ad}#bTv{background:#0f9d8a}#bSet{background:#555}
+#s-tv .head{height:166px}
+#s-tv .list{top:170px}
+#s-tv .row.dim{opacity:.5}
+#tvP{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2002;pointer-events:none}
+#tvBar{pointer-events:auto}
+#tvV{position:fixed;left:0;top:0;width:100%;height:100%;background:#000;z-index:2001}
+#tvV.mini{z-index:900;border-radius:12px}
+#tvX{display:none;position:fixed;z-index:901;width:32px;height:32px;border-radius:16px;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:32px;text-align:center;padding:0}
+#tvMin{position:absolute;right:112px;top:10px;height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:16px}
+#wxBox{cursor:pointer}
+#tvBar{position:absolute;left:0;right:0;top:0;z-index:2002;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 250px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-transition:opacity .4s;transition:opacity .4s}
+#tvBar.hide{opacity:0}
+#tvClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
+#tvMsg{position:absolute;z-index:2002;left:0;right:0;top:45%;text-align:center;color:#ccc;font-size:17px;pointer-events:none}
+#dots{position:absolute;bottom:10px;left:0;right:0;font-size:11px;color:#aaa;line-height:1.7}
+.dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#c0392b;margin-right:4px}
+.dot.ok{background:#2ecc71}
+
+/* Telas */
+.scr{position:absolute;left:86px;top:0;right:0;bottom:0;display:none}
+.scr.on{display:block}
+
+/* Início */
+#mapWrap{position:absolute;left:8px;top:8px;bottom:8px;right:352px;border-radius:18px;overflow:hidden;background:#111}
+.max #mapWrap{right:8px}
+.max #side{display:none}
+#map{position:absolute;top:0;left:0;right:0;bottom:0;background:#1a1a1a}
+.hup #map{-webkit-transition:-webkit-transform .7s ease-out;transition:transform .7s ease-out}
+.hup .leaflet-control-attribution{display:none}
+.ov{position:absolute;z-index:500;background:rgba(15,15,15,.82);border-radius:14px}
+#ovSearch{top:10px;left:10px;right:150px;height:48px;line-height:48px;padding:0 14px;font-size:17px;color:#ddd;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ovSearch .ic{width:20px;height:20px;margin:-3px 8px 0 0;color:#aaa}
+#ovSpeed{bottom:12px;left:12px;padding:6px 16px;text-align:center;min-width:86px}
+#spd{font-size:58px;line-height:1}
+#spdU{font-size:14px;opacity:.8}
+#ovGps{top:10px;right:10px;padding:0 12px;height:48px;line-height:48px;font-size:14px;color:#ccc}
+.mbtn{position:absolute;z-index:500;width:54px;height:54px;border-radius:27px;background:rgba(15,15,15,.85);padding:0}
+.mbtn .ic{width:24px;height:24px}
+#bFollow{right:12px;bottom:12px}
+#bZout{right:12px;bottom:74px}#bZin{right:12px;bottom:136px}#bMax{right:12px;bottom:198px}
+/* mini player flutuante (mapa maximizado) */
+#fmini{display:none;top:68px;right:10px;width:300px;height:64px}
+.max #fmini{display:block}
+#fmClock{position:absolute;left:14px;top:9px;font-size:26px}
+#fmName{position:absolute;left:84px;right:66px;top:12px;font-size:15px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fmSub{position:absolute;left:84px;right:66px;top:34px;font-size:12px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fmPlay{position:absolute;right:8px;top:6px;width:52px;height:52px;border-radius:26px;background:#fff;color:#000;padding:0}
+#fmPlay .ic{width:22px;height:22px}
+/* navegação */
+#navTop{display:none;top:10px;left:10px;right:10px;min-height:76px;background:#1e6b3a;padding:10px 14px 10px 84px}
+#navIc{position:absolute;left:12px;top:10px;width:58px;height:58px;color:#fff}
+#navDist{font-size:30px;line-height:1}
+#navTxt{font-size:18px;margin-top:4px;line-height:1.25}
+#navNext{font-size:13px;opacity:.8;margin-top:4px}
+#navBot{display:none;left:142px;right:80px;bottom:12px;height:64px;padding:0 10px 0 16px}
+#navEta{position:absolute;left:16px;top:8px;font-size:30px;line-height:1}
+#navInfo{position:absolute;left:16px;bottom:8px;font-size:13px;color:#bbb}
+#navEnd{position:absolute;right:8px;top:8px;height:48px;padding:0 16px;border-radius:12px;background:#c0392b;font-size:16px}
+#navVoice{position:absolute;right:112px;top:8px;width:48px;height:48px;border-radius:12px;background:#333;padding:0}
+#navVoice .ic{width:22px;height:22px}
+.nav #navTop,.nav #navBot{display:block}
+.nav #ovSearch,.nav #ovGps{display:none}
+.nav #fmini{top:auto;bottom:86px;right:80px}
+/* painel de destino */
+#dest{display:none;position:absolute;z-index:600;top:10px;left:10px;width:370px;max-width:92%;
+  background:#141518;border-radius:18px;overflow:hidden;-webkit-box-shadow:0 10px 30px rgba(0,0,0,.45);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.dest #dest{display:block}
+#destHead{padding:12px;border-bottom:1px solid #24262b}
+#dq{width:68%;font-size:17px;padding:10px 12px;border-radius:11px;border:0;background:#25272c;color:#fff;-webkit-appearance:none}
+#dGo{width:22%;height:42px;margin-left:4px;border-radius:11px;background:#3b6ff5;font-size:16px}
+#destList{overflow-y:scroll;-webkit-overflow-scrolling:touch;max-height:420px}
+#destFoot{position:relative;height:64px;border-top:1px solid #24262b}
+#dClose{position:absolute;left:12px;top:8px;height:48px;padding:0 16px;border-radius:12px;background:#2c2e33;font-size:16px}
+#dMaps{position:absolute;left:100px;top:8px;height:48px;padding:0 14px;border-radius:12px;background:#2c2e33;font-size:15px;display:none}
+#dStart{position:absolute;right:12px;top:8px;height:48px;padding:0 22px;border-radius:12px;background:#2e9e57;font-size:17px;font-weight:bold;display:none}
+.dr{padding:12px 14px;border-bottom:1px solid #1f2125;font-size:16px}
+.dr small{display:block;color:#999;font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsec{font-size:12px;color:#888;letter-spacing:1px;text-transform:uppercase;padding:12px 14px 4px}
+/* destino escolhido + cartões de rota */
+.dhd{padding:14px 16px 6px}
+.dhd b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhd small{display:block;color:#8d9097;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc{position:relative;margin:8px 12px;padding:12px 14px 12px 20px;border-radius:14px;background:#1c1e22;border:2px solid transparent;overflow:hidden}
+.rc i{position:absolute;left:0;top:0;bottom:0;width:6px;background:#5a5e66}
+.rc.on{background:#16243d;border-color:#3fa9f5}
+.rc.on i{background:#3fa9f5}
+.rc .rt{font-size:34px;line-height:36px;white-space:nowrap}
+.rc .ra{position:absolute;right:14px;top:14px;text-align:right;font-size:13px;color:#8d9097;line-height:16px}
+.rc .ra b{display:block;font-size:20px;color:#fff;line-height:24px}
+.rc .rv{font-size:14px;color:#a8abb2;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.rtag{display:inline-block;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;padding:3px 7px;border-radius:6px;margin:6px 6px 0 0;background:#2c2e33;color:#c9ccd2}
+.rtag.g{background:#173d27;color:#5fd38d}
+.rtag.y{background:#3d3317;color:#f2c14e}
+.rnote{font-size:12px;color:#7d8087;padding:4px 16px 12px}
+.car{width:34px;height:34px;margin:-17px 0 0 -17px}
+.pin{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:9px;background:#e74c3c;border:3px solid #fff}
+.car div{width:0;height:0;margin:3px auto 0;border-left:12px solid transparent;border-right:12px solid transparent;
+  border-bottom:28px solid #3fa9f5;-webkit-transform-origin:50% 60%;transform-origin:50% 60%}
+.car.still div{width:22px;height:22px;border:4px solid #fff;border-radius:15px;background:#3fa9f5;margin:2px auto 0}
+
+#side{position:absolute;top:8px;right:8px;bottom:8px;width:336px}
+.card{background:#151515;border:1px solid rgba(255,255,255,.05);border-radius:20px;padding:14px 16px;margin-bottom:8px;overflow:hidden;-webkit-box-sizing:border-box;box-sizing:border-box}
+.ctitle{font-size:12px;letter-spacing:1px;color:#999;text-transform:uppercase;margin-bottom:8px}
+#topCard{position:absolute;top:0;left:0;right:0;height:150px;margin:0;padding:12px 16px}
+#greet{font-size:13px;line-height:16px;height:16px;color:#9a9a9a}
+#bigClock{font-size:52px;line-height:52px;height:52px;margin-top:2px}
+#bigDate{font-size:14px;line-height:18px;height:18px;margin-top:4px;color:#c8c8c8;white-space:nowrap}
+#wxBox{position:absolute;right:16px;top:14px;text-align:right;width:130px}
+#wxT{font-size:34px;line-height:36px}
+#wxI{font-size:24px;margin-right:4px;vertical-align:4px}
+#wxD{font-size:12px;color:#aaa;margin-top:4px;line-height:16px}
+#offB{display:none;position:absolute;z-index:700;top:62px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(30,30,32,.9);color:#f2c14e;font-size:14px;padding:7px 14px;border-radius:16px;white-space:nowrap;pointer-events:none}
+.off #offB{display:block}
+#wxU{font-size:11px;color:#777;margin-top:2px;line-height:14px;white-space:nowrap}
+#wxU.old{color:#f2a654}
+#wxA{position:absolute;left:16px;right:16px;bottom:0;height:38px;line-height:38px;border-top:1px solid rgba(255,255,255,.08);
+  font-size:13px;color:#f2a654;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wxA.calm{color:#7a7a7a}
+#np{position:absolute;top:158px;left:0;right:0;height:200px;margin:0}
+#npArt{float:left;width:84px;height:84px;border-radius:12px;background:#333;margin-right:12px;text-align:center;
+  line-height:84px;font-size:30px;overflow:hidden;background-size:cover;background-position:center}
+#npName{font-size:20px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#npSub{font-size:14px;color:#aaa;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#npState{font-size:13px;color:#f2a654;margin-top:6px;height:16px}
+#npProg{display:none;position:relative;margin:4px 0 0 96px;height:34px}
+#np.pgon #npProg{display:block}
+#np.pgon #npState{display:none}
+#npBar{position:absolute;left:0;right:0;top:0;height:18px}
+#npBar b{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:#3a3a3c;overflow:hidden}
+#npFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:2px}
+#npCur,#npLeft{position:absolute;top:18px;font-size:14px;color:#9a9da3}
+#npCur{left:0}
+#npLeft{right:0}
+#npCtrl{position:absolute;left:16px;right:16px;bottom:10px;text-align:center}
+.pc{width:56px;height:56px;border-radius:28px;background:#2a2a2a;margin:0 8px;vertical-align:middle;padding:0;color:#fff}
+.pc .ic{width:24px;height:24px}
+#bPlay{width:68px;height:68px;border-radius:34px;background:#fff;color:#000}
+#bPlay .ic{width:28px;height:28px}
+#favCard{position:absolute;left:0;right:0;top:366px;height:118px;margin:0;padding-bottom:0}
+#newsCard{position:absolute;left:0;right:0;top:492px;bottom:0;margin:0;padding:12px 0 0}
+#newsCard .ctitle{padding:0 16px}
+#newsAge{float:right;text-transform:none;letter-spacing:0}
+#newsList{position:absolute;top:34px;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:0 16px}
+.nw{padding:8px 0 9px;border-top:1px solid #222}
+.nw:first-child{border-top:0}
+.nwT{font-size:15px;line-height:1.3;max-height:39px;overflow:hidden}
+.nwM{font-size:12px;color:#8a8a8a;margin-top:3px}
+.nwR{display:none;font-size:13px;color:#bbb;line-height:1.4;margin-top:5px}
+.nw.open .nwT{max-height:none}
+.nw.open .nwR{display:block}
+.fgrp{font-size:12px;color:#8a8a8f;text-transform:uppercase;letter-spacing:.6px;padding:14px 16px 4px;border-top:1px solid #222}
+.frow{display:block;position:relative;padding:0 16px 0 28px;height:46px;line-height:46px;font-size:16px;overflow:hidden;white-space:nowrap}
+.frow .sw{top:8px}
+.frow button{float:right;background:#3a3a3c;border-radius:8px;padding:0 12px;height:32px;line-height:32px;margin-top:7px;font-size:14px}
+#favGrid{overflow:hidden}
+.fav{float:left;width:25%;text-align:center;margin-bottom:10px;font-size:12px;color:#ddd}
+.fav .fi{width:58px;height:58px;border-radius:14px;margin:0 auto 4px;background:#333;background-size:cover;
+  background-position:center;line-height:58px;font-size:20px;font-weight:bold;color:#fff}
+.fav .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+
+/* Listas (rádios e podcasts) */
+.head{position:absolute;top:0;left:0;right:0;height:120px;padding:14px 16px 0}
+.head h1{font-size:28px;font-weight:300;margin:0 0 10px}
+.srch{width:62%;font-size:18px;padding:10px 12px;border-radius:12px;border:0;background:#222;color:#fff;-webkit-appearance:none}
+.chip{display:inline-block;padding:9px 14px;border-radius:18px;background:#222;font-size:15px;margin-left:6px}
+.chip.on{background:#fff;color:#000}
+.crow{white-space:nowrap;overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:10px -16px 0;padding:0 16px;height:38px}
+.crow .chip{margin:0 6px 0 0;padding:8px 13px;font-size:14px}
+select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-family:inherit;height:35px;vertical-align:top}
+#s-radio .head{height:206px}
+#s-radio .list{top:210px}
+.crow::-webkit-scrollbar{display:none}
+#rUf{width:112px}
+.addf{padding:12px 0;border-bottom:1px solid #1e1e1e}
+.addf input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:10px;border:0;background:#222;color:#fff;margin-bottom:8px;-webkit-appearance:none}
+.addf button{height:40px;padding:0 16px;border-radius:10px;background:#3b6ff5;font-size:15px;margin-right:8px}
+.addf .small{margin-top:6px}
+.list{position:absolute;top:120px;left:0;right:0;bottom:84px;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:0 16px}
+.row{height:66px;border-bottom:1px solid #1e1e1e;position:relative;overflow:hidden}
+.row .ri{position:absolute;left:0;top:9px;width:48px;height:48px;border-radius:10px;background:#333;background-size:cover;
+  background-position:center;text-align:center;line-height:48px;font-weight:bold}
+.row .rt{position:absolute;left:62px;right:64px;top:12px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rs{position:absolute;left:62px;right:64px;top:36px;font-size:13px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rf{position:absolute;right:0;top:9px;width:52px;height:48px;background:none;font-size:26px;color:#555}
+.row .rf.on{color:#f2c94c}
+.row.playing .rt{color:#f2a654}
+.more{display:block;width:100%;padding:14px;margin:10px 0 20px;border-radius:12px;background:#222;font-size:16px}
+.msg{color:#999;font-size:15px;padding:20px 4px;line-height:1.5}
+.prog{position:absolute;left:62px;right:64px;bottom:6px;height:3px;background:#333;border-radius:2px}
+.prog div{height:3px;background:#f2a654;border-radius:2px}
+
+/* Mini player (telas de lista) */
+.mini{position:absolute;left:8px;right:8px;bottom:8px;height:68px;background:#1c1c1c;border-radius:16px}
+.mini .mt{position:absolute;left:16px;right:250px;top:13px;font-size:17px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .ms{position:absolute;left:16px;right:250px;top:38px;font-size:13px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .mc{position:absolute;right:10px;top:6px}
+.mini .pc{width:54px;height:54px;margin:0 3px}
+.mini .pp{background:#fff;color:#000}
+.npArtIc{display:inline-block;width:36px;height:36px;color:#888;margin-top:24px}
+
+/* Ajustes */
+.sx{max-width:640px;margin:0 auto;padding:18px 20px 50px}
+#setBox{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch}
+#setBox h1{font-size:30px;font-weight:600;margin:4px 0 14px}
+.sh{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#8a8a8f;margin:22px 0 8px 16px}
+.grp{background:#151515;border:1px solid rgba(255,255,255,.05);border-radius:16px;overflow:hidden}
+.srow{display:block;position:relative;padding:0 16px;height:52px;line-height:52px;border-top:1px solid #222;font-size:17px;overflow:hidden;color:inherit;text-decoration:none;white-space:nowrap}
+.grp > .srow:first-child,.grp > div:first-child .srow{border-top:0}
+.sval{float:right;color:#8a8a8f;font-size:16px;margin-right:8px;max-width:55%;overflow:hidden;text-overflow:ellipsis}
+.chev{float:right;color:#5a5a5f;font-size:22px}
+.sel{float:right;-webkit-appearance:none;appearance:none;background:none;border:0;color:#8a8a8f;font-size:16px;font-family:inherit;
+  height:52px;margin-right:8px;text-align:right;direction:rtl;outline:none}
+.tg{position:absolute;opacity:0;width:0;height:0;margin:0}
+.sw{position:absolute;right:16px;top:11px;width:50px;height:30px;border-radius:15px;background:#3a3a3c;-webkit-transition:background .2s;transition:background .2s}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:13px;background:#fff;
+  -webkit-transition:-webkit-transform .2s;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tg:checked + .sw{background:#34c759}
+.tg:checked + .sw:after{-webkit-transform:translateX(20px);transform:translateX(20px)}
+.sin{padding:12px 16px 14px;border-top:1px solid #222;line-height:1.45}
+.sin .small{margin-bottom:8px}
+.wide{width:100%;-webkit-box-sizing:border-box;box-sizing:border-box;margin:4px 0}
+.danger{color:#ff453a}
+.steps{margin:8px 0 10px;padding-left:22px;font-size:14px;color:#c8c8cc;line-height:1.5}
+.steps li{margin-bottom:6px}
+.light .steps{color:#3a3d43}
+.help{display:block;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#1d2b45;color:#cfe0ff;font-size:14px;line-height:1.45}
+.light .help{background:#e3ecfb;color:#1d3d75}
+.sfoot{font-size:12px;color:#77777c;margin:8px 16px 0;line-height:1.5}
+.small{font-size:14px;color:#999;line-height:1.5}
+.btn{display:inline-block;background:#333;font-size:16px;padding:12px 18px;border-radius:10px;margin:6px 6px 0 0}
+
+
+/* ---------- Tema claro (só troca de cores; nenhuma animação) ---------- */
+.light,.light body{background:#e9eaee;color:#15171a}
+.light #dock{background:#f6f6f8;border-right:1px solid #dcdde2}
+.light .dk.on:before{background:#15171a}
+.light #dots{color:#666}
+.light .card{background:#fff;border-color:#dfe0e5}
+.light .ctitle,.light #greet,.light #newsAge{color:#80838a}
+.light #bigDate,.light #wxD{color:#4a4d53}
+.light #wxU{color:#8a8d93}
+.light #wxU.old{color:#c46a12}
+.light #wxA{border-top-color:#e6e7eb;color:#c4620b}
+.light #wxA.calm{color:#8a8d93}
+.light #npSub,.light .nwM,.light .small,.light .msg,.light .row .rs{color:#6b6e75}
+.light #npState{color:#c4620b}
+.light #npArt,.light .fav .fi,.light .row .ri{background-color:#e4e5ea;color:#3a3d43}
+.light .npArtIc{color:#9a9da3}
+.light .pc{background:#eceef2;color:#15171a}
+.light #npBar b{background:#dfe1e6}
+.light #npFill{background:#15171a}
+.light #npCur,.light #npLeft{color:#6b6e75}
+.light #bPlay,.light .mini .pp,.light #fmPlay{background:#15171a;color:#fff}
+.light .fav{color:#3a3d43}
+.light .nw{border-top-color:#eceef1}
+.light .nwR{color:#4a4d53}
+.light .ov{background:rgba(255,255,255,.92);color:#15171a}
+.light #ovSearch{color:#4a4d53}
+.light #ovGps{color:#4a4d53}
+.light .mbtn{background:rgba(255,255,255,.95);color:#15171a;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.light #fmSub,.light #navInfo{color:#6b6e75}
+.light #navTop{background:#1e6b3a;color:#fff}
+.light #navVoice{background:#eceef2;color:#15171a}
+.light .mini{background:#fff;border:1px solid #dfe0e5}
+.light .mini .ms{color:#6b6e75}
+.light .srch,.light #dq{background:#fff;color:#15171a;border:1px solid #d6d7dc}
+.light .chip{background:#fff;color:#15171a;border:1px solid #d6d7dc}
+.light .chip.on{background:#15171a;color:#fff}
+.light select.chip{color:#15171a}
+.light select.chip.on{color:#fff}
+.light .addf{border-bottom-color:#dfe0e5}
+.light .addf input{background:#eef0f3;color:#15171a}
+.light .row{border-bottom-color:#dfe0e5}
+.light .row.playing .rt{color:#c4620b}
+.light .more,.light .btn{background:#fff;color:#15171a;border:1px solid #d6d7dc}
+.light #setBox h3{color:#80838a}
+.light .grp{background:#fff;border-color:#dfe0e5}
+.light .srow,.light .sin,.light .fgrp{border-top-color:#e6e7eb}
+.light .sw{background:#e5e5ea}
+.light .tg:checked + .sw{background:#34c759}
+.light .chev{color:#b0b2b8}
+.light .frow button{background:#e4e5ea;color:#15171a}
+.light #dest{background:#fff;color:#15171a;-webkit-box-shadow:0 10px 30px rgba(0,0,0,.18);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.light #destHead,.light #destFoot{border-color:#e6e7eb}
+.light #dq{background:#eef0f3;color:#15171a}
+.light .dr{border-bottom-color:#eceef1}
+.light .dr small,.light .dhd small,.light .rc .ra,.light .rc .rv{color:#6b6e75}
+.light .rc{background:#f3f4f7}
+.light .rc.on{background:#e6f0fd;border-color:#2f8fe0}
+.light .rc.on i{background:#2f8fe0}
+.light .rc .ra b{color:#15171a}
+.light .rtag{background:#e4e6ea;color:#4a4d54}
+.light .rtag.g{background:#d7f3e2;color:#1d7a43}
+.light .rtag.y{background:#fbefcf;color:#8a6410}
+.light #dClose,.light #dMaps{background:#eceef2;color:#15171a}
+
+/* Retrato: mapa em cima, painel embaixo */
+@media (orientation: portrait) {
+  #mapWrap{right:8px;bottom:50%}
+  #side{top:50%;left:8px;width:auto;margin-top:8px}
+  #favCard{top:366px}
+  #newsCard{display:none}
+}
+</style>
+</head>
+<body>
+<div id="dock">
+  <div id="dClock" class="num"></div>
+  <button class="dk on" id="bHome" data-s="home"><span class="ic" data-ic="home"></span></button>
+  <button class="dk" id="bRadio" data-s="radio"><span class="ic" data-ic="radio"></span></button>
+  <button class="dk" id="bPod" data-s="pod"><span class="ic" data-ic="mic"></span></button>
+  <button class="dk" id="bTv" data-s="tv"><span class="ic" data-ic="tv"></span></button>
+  <button class="dk" id="bSet" data-s="set"><span class="ic" data-ic="sliders"></span></button>
+  <div id="dots"><span class="dot" id="dNet"></span>Internet<br><span class="dot" id="dGps"></span>GPS</div>
+</div>
+
+<!-- Início -->
+<div class="scr on" id="s-home">
+  <div id="mapWrap">
+    <div id="offB">Sem internet</div>
+    <div id="map"></div>
+    <div class="ov" id="ovSearch"><span class="ic" data-ic="search"></span>Para onde vamos?</div>
+    <div class="ov" id="ovGps">Procurando GPS…</div>
+    <div class="ov" id="navTop"><div id="navIc"></div><div id="navDist" class="num"></div><div id="navTxt"></div><div id="navNext"></div></div>
+    <div class="ov" id="fmini"><div id="fmClock" class="num"></div><div id="fmName"></div><div id="fmSub"></div>
+      <button id="fmPlay"><span class="ic" data-ic="play"></span></button></div>
+    <div class="ov" id="ovSpeed"><div id="spd" class="num">–</div><div id="spdU">km/h</div></div>
+    <div class="ov" id="navBot"><div id="navEta" class="num"></div><div id="navInfo"></div>
+      <button id="navVoice"><span class="ic" data-ic="sound"></span></button><button id="navEnd">Encerrar</button></div>
+    <button class="mbtn" id="bMax"><span class="ic" data-ic="expand"></span></button>
+    <button class="mbtn" id="bZin"><span class="ic" data-ic="plus"></span></button>
+    <button class="mbtn" id="bZout"><span class="ic" data-ic="minus"></span></button>
+    <button class="mbtn" id="bFollow"><span class="ic" data-ic="locate"></span></button>
+    <div id="dest">
+      <div id="destHead"><input id="dq" type="search" placeholder="Endereço ou lugar" autocomplete="off" autocorrect="off"><button id="dGo">Buscar</button></div>
+      <div id="destList"></div>
+      <div id="destFoot"><button id="dClose">Fechar</button><button id="dMaps">Mapas</button><button id="dStart">Iniciar ▸</button></div>
+    </div>
+  </div>
+  <div id="side">
+    <div class="card" id="topCard">
+      <div id="greet"></div><div id="bigClock" class="num"></div><div id="bigDate"></div>
+      <div id="wxBox"><div><span id="wxI"></span><span id="wxT" class="num"></span></div><div id="wxD">…</div><div id="wxU"></div></div>
+      <div id="wxA"></div>
+    </div>
+    <div class="card" id="np">
+      <div class="ctitle">Tocando agora</div>
+      <div id="npArt"></div>
+      <div id="npName">Nada tocando</div>
+      <div id="npSub">Escolha uma rádio ou podcast</div>
+      <div id="npState"></div>
+      <div id="npProg"><div id="npBar"><b><i id="npFill"></i></b></div><span id="npCur" class="num">0:00</span><span id="npLeft" class="num"></span></div>
+      <div id="npCtrl">
+        <button class="pc" id="bPrev"><span class="ic" data-ic="prev"></span></button>
+        <button class="pc" id="bPlay"><span class="ic" data-ic="play"></span></button>
+        <button class="pc" id="bNext"><span class="ic" data-ic="next"></span></button>
+      </div>
+    </div>
+    <div class="card" id="favCard">
+      <div class="ctitle">Rádios favoritas</div>
+      <div id="favGrid"></div>
+    </div>
+    <div class="card" id="newsCard">
+      <div class="ctitle">Notícias <span id="newsAge"></span></div>
+      <div id="newsList"><div class="small">Carregando…</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Rádios -->
+<div class="scr" id="s-radio">
+  <div class="head">
+    <h1>Rádios</h1>
+    <input class="srch" id="rq" type="search" placeholder="Buscar rádio, cidade ou estilo" autocomplete="off" autocorrect="off">
+    <div class="crow" id="rReg"><span class="chip" data-f="zs">Zona Sul RS</span><span class="chip" data-f="rs">RS</span><select class="chip" id="rUf"><option value="">Estado…</option></select><span class="chip" data-f="all">Todas</span><span class="chip" data-f="fav">★ Favoritas</span></div>
+    <div class="crow" id="rCat"><span class="chip" data-c="">Todos os estilos</span><span class="chip" data-c="news">Notícias e Esporte</span><span class="chip" data-c="pop">Pop e Hits</span><span class="chip" data-c="sert">Sertanejo</span><span class="chip" data-c="gau">Gaúcha</span><span class="chip" data-c="rock">Rock</span><span class="chip" data-c="mpb">MPB e Jazz</span><span class="chip" data-c="flash">Flashback</span><span class="chip" data-c="gosp">Gospel</span><span class="chip" data-c="out">Outras</span></div>
+  </div>
+  <div class="list" id="rList"><div class="msg">Carregando catálogo…</div></div>
+  <div class="mini"><div class="mt"></div><div class="ms"></div>
+    <div class="mc"><button class="pc mPrev"><span class="ic" data-ic="prev"></span></button><button class="pc pp mPlay"><span class="ic" data-ic="play"></span></button><button class="pc mNext"><span class="ic" data-ic="next"></span></button></div></div>
+</div>
+
+<!-- Podcasts -->
+<div class="scr" id="s-tv">
+  <div class="head">
+    <h1>TV</h1>
+    <input class="srch" id="tq" type="search" placeholder="Buscar canal" autocomplete="off" autocorrect="off">
+    <div class="crow" id="tCat"></div>
+  </div>
+  <div class="list" id="tList"></div>
+</div>
+<div id="tvP"><div id="tvMsg"></div><div id="tvBar"><span id="tvName"></span><button id="tvMin">Minimizar</button><button id="tvClose">Fechar</button></div></div>
+<button id="tvX">✕</button>
+<div class="scr" id="s-pod">
+  <div class="head">
+    <h1 id="pTitle">Podcasts</h1>
+    <input class="srch" id="pq" type="search" placeholder="Buscar podcast" autocomplete="off" autocorrect="off">
+    <span class="chip" id="pBack" style="display:none">‹ Voltar</span>
+    <span class="chip" id="pSub" style="display:none">＋ Assinar</span>
+  </div>
+  <div class="list" id="pList"></div>
+  <div class="mini"><div class="mt"></div><div class="ms"></div>
+    <div class="mc"><button class="pc mPrev"><span class="ic" data-ic="back15"></span></button><button class="pc pp mPlay"><span class="ic" data-ic="play"></span></button><button class="pc mNext"><span class="ic" data-ic="fwd30"></span></button></div></div>
+</div>
+
+<!-- Ajustes -->
+<div class="scr" id="s-set"><div id="setBox"><div class="sx">
+  <h1>Ajustes</h1>
+
+  <div class="sh">Aparência</div>
+  <div class="grp">
+    <label class="srow">Tema<span class="chev">›</span>
+      <select id="sTheme" class="sel"><option value="auto">Automático</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+    <label class="srow">Visual do mapa<span class="chev">›</span>
+      <select id="sMap" class="sel"><option value="auto">Igual ao tema</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+    <label class="srow">Fonte do mapa<span class="chev">›</span>
+      <select id="sTiles" class="sel"><option value="auto">Automático</option>
+        <option value="osm">OpenStreetMap</option><option value="esri">Esri</option></select></label>
+  </div>
+  <div class="sfoot">No automático, o tema fica escuro do pôr ao nascer do sol.</div>
+
+  <div class="sh">Navegação</div>
+  <div class="grp">
+    <label class="srow">Seguir minha posição ao abrir<input type="checkbox" id="sFollow" class="tg"><span class="sw"></span></label>
+    <label class="srow">Voz nas curvas<input type="checkbox" id="sVoice" class="tg"><span class="sw"></span></label>
+    <label class="srow">Mapa gira com o carro<input type="checkbox" id="sHup" class="tg"><span class="sw"></span></label>
+  </div>
+
+  <div class="sh">Notícias</div>
+  <div class="grp">
+    <label class="srow">Mostrar notícias<input type="checkbox" id="sNews" class="tg"><span class="sw"></span></label>
+    <div class="srow tap" id="feedToggle">Fontes<span class="chev" id="feedChev">›</span><span class="sval" id="feedCount"></span></div>
+    <div id="feedBox" style="display:none">
+      <div id="feedList"></div>
+      <div class="sin">
+        <div class="small">Adicionar outra fonte (endereço do RSS):</div>
+        <input class="srch wide" id="feedUrl" type="url" placeholder="https://site.com.br/feed/" autocomplete="off" autocorrect="off" autocapitalize="off">
+        <button class="btn" id="bFeedAdd">Testar e adicionar</button>
+        <div class="small" id="feedMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sh">Avançado</div>
+  <div class="grp">
+    <div class="srow tap" id="proxyToggle">Serviço de rotas, notícias e tempo<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
+    <div id="proxyBox" class="sin" style="display:none">
+      <div class="small">Rotas, notícias e o tempo da sua cidade usam um <b>serviço gratuito na sua própria conta Google</b>
+      (o iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte). Cada pessoa cria o seu — leva uns 5 minutos, de preferência no computador:</div>
+      <ol class="steps">
+        <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie todo o texto.</li>
+        <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o que houver, cole e salve.</li>
+        <li><b>Configurações do projeto</b> (engrenagem) → <b>Propriedades do script</b> → adicione <b>CHAVE</b> com uma senha curta sua (ex.: 8 letras e números).</li>
+        <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize (em “app não verificado”: Avançado → Acessar).</li>
+        <li>Copie o <b>URL do app da Web</b>, cole abaixo junto com a sua chave e toque em <b>Testar</b>.</li>
+      </ol>
+      <div class="small">Já configurou num computador? Preencha lá e toque em <b>Gerar link</b>: abrindo o link no tablet, ele fica configurado sem digitar.</div>
+      <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <div class="small" style="margin-top:8px">Chave de acesso (protege o serviço; fica só neste iPad):</div>
+      <input class="srch wide" id="sKey" type="text" placeholder="chave" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button><button class="btn" id="bProxyLink">Gerar link</button>
+      <div class="small" id="proxyMsg"></div>
+      <input class="srch wide" id="proxyLink" type="text" readonly style="display:none">
+    </div>
+    <div class="srow tap" id="diagToggle">Diagnóstico<span class="chev">›</span></div>
+    <div id="diagBox" class="sin" style="display:none"><div class="small" id="diag"></div></div>
+    <div class="srow tap danger" id="bClrFav">Limpar rádios favoritas</div>
+    <div class="srow tap danger" id="bClrPod">Limpar podcasts assinados</div>
+  </div>
+
+  <div class="sh">Dicas</div>
+  <div class="grp"><div class="sin small">
+    • Compartilhar → “Adicionar à Tela de Início” para abrir em tela cheia.<br>
+    • Ajustes do iPad → Geral → Bloqueio Automático → Nunca, para a tela não apagar no carro.<br>
+    • O volume é pelos botões do iPad.<br>
+    • Segure o dedo no mapa para traçar rota até um ponto.</div></div>
+
+  <div class="sh">Sobre</div>
+  <div class="grp">
+    <div class="srow">Central<span class="sval" id="verTxt"></span></div>
+    <div class="srow">Criada por<span class="sval">André</span></div>
+    <a class="srow tap" href="https://instagram.com/andrececere" target="_blank">Instagram<span class="chev">›</span><span class="sval">@andrececere</span></a>
+  </div>
+  <div class="sfoot">Mapas © colaboradores do OpenStreetMap, CARTO e Esri · Rotas: Valhalla/OSRM (FOSSGIS) ·
+  Rádios: Radio Browser · Podcasts: Apple · Tempo: Open-Meteo e MET Norway · Alertas: INMET · Notícias: cada veículo de origem · Leaflet.</div>
+</div></div></div>
+
+<audio id="au" preload="none"></audio>
+<script src="../vendor/leaflet.js"></script>
+<script>
+(function () {
+  'use strict';
+  // ES5 puro (Safari 9): sem let/const, arrow functions, fetch, Promise ou template strings.
+  var $ = function (id) { return document.getElementById(id); };
+  function qa(sel, root) { return (root || document).querySelectorAll(sel); }
+  function each(list, fn) { for (var i = 0; i < list.length; i++) fn(list[i], i); }
+  function lsGet(k, def) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function norm(s) {
+    s = String(s || '').toLowerCase();
+    var a = 'áàâãäéèêëíìîïóòôõöúùûüçñ', b = 'aaaaaeeeeiiiiooooouuuucn', o = '', i, k;
+    for (i = 0; i < s.length; i++) { k = a.indexOf(s.charAt(i)); o += k >= 0 ? b.charAt(k) : s.charAt(i); }
+    return o;
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function on(el, ev, fn) { el.addEventListener(ev, fn, false); }
+
+  /* ---------- Ícones (SVG desenhado, leve e nítido; os emojis do iOS 9 ficavam quadrados) ---------- */
+  var SW = ' fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+  var NW = ' fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+  var ICON = {
+    home: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="currentColor"/>',
+    tv: '<rect x="3" y="6" width="18" height="12" rx="2.5"' + SW + '/><path d="M9 21h6M8 3l4 3 4-3"' + SW + '/>',
+    radio: '<rect x="3" y="8" width="18" height="12" rx="2.5"' + SW + '/><path d="M7 8 17 3"' + SW + '/><circle cx="15.5" cy="14" r="2.7" fill="currentColor"/><path d="M6.5 12h3.5M6.5 16h3.5"' + SW + '/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7"' + SW + '/>',
+    sliders: '<path d="M5 4v16M12 4v16M19 4v16"' + SW + '/><circle cx="5" cy="14" r="2.7" fill="currentColor"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/><circle cx="19" cy="16" r="2.7" fill="currentColor"/>',
+    play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+    pause: '<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/>',
+    prev: '<path d="M6 6h2.4v12H6zM9.6 12 18 6v12z" fill="currentColor"/>',
+    next: '<path d="M15.6 6H18v12h-2.4zM14.4 12 6 18V6z" fill="currentColor"/>',
+    back15: '<path d="M12 5.2a7 7 0 1 1-6.6 4.6"' + SW + '/><path d="M4.6 4.4v5.2h5.2"' + SW + '/><text x="12.3" y="15.6" font-size="7.4" text-anchor="middle" fill="currentColor" font-family="Helvetica" font-weight="bold">15</text>',
+    fwd30: '<path d="M12 5.2a7 7 0 1 0 6.6 4.6"' + SW + '/><path d="M19.4 4.4v5.2h-5.2"' + SW + '/><text x="11.7" y="15.6" font-size="7.4" text-anchor="middle" fill="currentColor" font-family="Helvetica" font-weight="bold">30</text>',
+    plus: '<path d="M12 5v14M5 12h14"' + SW + '/>',
+    minus: '<path d="M5 12h14"' + SW + '/>',
+    locate: '<circle cx="12" cy="12" r="6.2"' + SW + '/><circle cx="12" cy="12" r="2.3" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"' + SW + '/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"' + SW + '/>',
+    shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"' + SW + '/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"' + SW + '/><path d="M15.5 15.5 20.5 20.5"' + SW + '/>',
+    sound: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.6 8.6 0 0 1 0 12"' + SW + '/>',
+    mute: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"' + SW + '/>',
+    note: '<path d="M9 18V6l10-2v12"' + SW + '/><circle cx="7" cy="18" r="2.5" fill="currentColor"/><circle cx="17" cy="16" r="2.5" fill="currentColor"/>',
+    // setas da navegação
+    straight: '<path d="M12 21V5M6 11l6-6 6 6"' + NW + '/>',
+    left: '<path d="M16 21v-8a4 4 0 0 0-4-4H5M9 5 5 9l4 4"' + NW + '/>',
+    right: '<path d="M8 21v-8a4 4 0 0 1 4-4h7M15 5l4 4-4 4"' + NW + '/>',
+    sleft: '<path d="M14 21v-7L8 7M8 13V7h6"' + NW + '/>',
+    sright: '<path d="M10 21v-7l6-7M16 13V7h-6"' + NW + '/>',
+    uturn: '<path d="M8 21V9a4 4 0 0 1 8 0v7M12 12.5l4 4 4-4"' + NW + '/>',
+    round: '<circle cx="12" cy="9" r="4"' + NW + '/><path d="M12 21v-8M15 6l3-3M18 7V3h-4"' + NW + '/>',
+    arrive: '<path d="M6 21V4h11l-2.5 4 2.5 4H6"' + NW + '/>'
+  };
+  function ic(n) { return '<span class="ic"><svg viewBox="0 0 24 24">' + (ICON[n] || '') + '</svg></span>'; }
+  function applyIcons(root) {
+    each(qa('[data-ic]', root), function (el) { el.outerHTML = ic(el.getAttribute('data-ic')); });
+  }
+
+  var S = lsGet('cx_set', {});
+  if (!S.map) S.map = 'dark';
+  if (S.follow == null) S.follow = true;
+  if (S.voice == null) S.voice = true;
+  if (S.hup == null) S.hup = true;
+  // serviço de rotas (Google Apps Script na conta do André); pode ser trocado nos Ajustes
+  var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbzxJ0ESTxqskm6VpPQ2RCDS3xEeH0IsKBCjG0SpZlCn627k33OiyRErCzQf1U62KXqZlw/exec';
+  if (S.proxy == null) S.proxy = PROXY_PADRAO;
+  function saveS() { lsSet('cx_set', S); }
+
+  var diagL = {};
+  function diag(k, t) { diagL[k] = t; var o = '', x; for (x in diagL) o += '• ' + esc(diagL[x]) + '<br>'; $('diag').innerHTML = o; }
+
+  function xhrJSON(url, timeout, cb) {
+    var x = new XMLHttpRequest(), done = false;
+    function fin(j, err) { if (!done) { done = true; cb(j, err); } }
+    try {
+      x.open('GET', url, true); x.timeout = timeout;
+      x.onreadystatechange = function () {
+        if (x.readyState !== 4) return;
+        if (x.status === 200) { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} fin(j, j ? '' : 'resposta inválida'); }
+        else fin(null, 'erro ' + x.status);
+      };
+      x.ontimeout = function () { fin(null, 'demorou demais'); };
+      x.onerror = function () { fin(null, 'sem conexão'); };
+      x.send();
+    } catch (e) { fin(null, 'falha'); }
+  }
+  // JSONP: usado na busca de podcasts da Apple (funciona sem CORS)
+  var jpN = 0;
+  function jsonp(url, timeout, cb) {
+    var name = 'cxjp' + (++jpN), sc = document.createElement('script'), done = false;
+    function fin(j, err) {
+      if (done) return; done = true;
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      if (sc.parentNode) sc.parentNode.removeChild(sc);
+      cb(j, err);
+    }
+    window[name] = function (j) { fin(j, ''); };
+    sc.onerror = function () { fin(null, 'sem conexão com a Apple'); };
+    setTimeout(function () { fin(null, 'demorou demais'); }, timeout);
+    sc.src = url + (url.indexOf('?') > 0 ? '&' : '?') + 'callback=' + name;
+    document.body.appendChild(sc);
+  }
+
+  /* ---------- Navegação entre telas ---------- */
+  var cur = 'home';
+  function show(s) {
+    cur = s;
+    each(qa('.scr'), function (el) { el.className = 'scr' + (el.id === 's-' + s ? ' on' : ''); });
+    each(qa('.dk'), function (el) { el.className = 'dk' + (el.getAttribute('data-s') === s ? ' on' : ''); });
+    if (s === 'home' && map) setTimeout(function () { map.invalidateSize(); }, 50);
+    if (s === 'radio') renderRadios();
+    if (s === 'pod' && !podView) renderSubs();
+    if (s === 'tv') renderTv();
+    placeMini();
+  }
+  each(qa('.dk'), function (el) { on(el, 'click', function () { show(el.getAttribute('data-s')); }); });
+  // impede a página de "quicar", mas deixa as listas rolarem
+  on(document, 'touchmove', function (e) {
+    var t = e.target;
+    while (t && t !== document.body) { if (t.className && /(^| )(list|crow)( |$)/.test(t.className) || t.id === 'setBox' || t.id === 'tvP' || t.id === 'newsList') return; t = t.parentNode; }
+    if (!(e.target.id === 'map' || isInMap(e.target))) e.preventDefault();
+  });
+  function isInMap(t) { while (t) { if (t.id === 'mapWrap') return true; t = t.parentNode; } return false; }
+
+
+  /* ---------- Tema claro/escuro/automático ----------
+     Automático: escuro do pôr ao nascer do sol (calculado no iPad, sem internet).
+     A troca é só uma classe no <body>: custo zero de desempenho. */
+  if (!S.v16) { S.v16 = 1; if (S.map === 'dark') S.map = 'auto'; if (!S.theme) S.theme = 'auto'; saveS(); }
+  if (!S.theme) S.theme = 'auto';
+  if (!S.map) S.map = 'auto';
+  (function () {
+    var h = location.hash || '', m = /[#&]chave=([A-Za-z0-9]+)/.exec(h), u = /[#&]servico=([^&]+)/.exec(h);
+    if (u) { try { var su = decodeURIComponent(u[1]); if (/^https:\/\/script\.google(usercontent)?\.com\//.test(su)) S.proxy = su; } catch (e) {} }
+    if (m) S.key = m[1];
+    if (m || u) { saveS(); try { history.replaceState(null, '', location.pathname); } catch (e) { location.hash = ''; } }
+  })();
+  var themeNow = null;
+  function sunHours(d, lat, lon) {
+    var rad = Math.PI / 180, N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000), lh = lon / 15, out = [], k;
+    for (k = 0; k < 2; k++) {
+      var t = N + ((k === 0 ? 6 : 18) - lh) / 24, M = 0.9856 * t - 3.289;
+      var Ls = (M + 1.916 * Math.sin(M * rad) + 0.020 * Math.sin(2 * M * rad) + 282.634 + 360) % 360;
+      var RA = (Math.atan(0.91764 * Math.tan(Ls * rad)) / rad + 360) % 360;
+      RA = (RA + (Math.floor(Ls / 90) * 90 - Math.floor(RA / 90) * 90)) / 15;
+      var sd = 0.39782 * Math.sin(Ls * rad), cd = Math.cos(Math.asin(sd));
+      var ch = (Math.cos(90.833 * rad) - sd * Math.sin(lat * rad)) / (cd * Math.cos(lat * rad));
+      if (ch > 1 || ch < -1) return null;
+      var H = (k === 0 ? 360 - Math.acos(ch) / rad : Math.acos(ch) / rad) / 15;
+      var UT = ((H + RA - 0.06571 * t - 6.622 - lh) % 24 + 24) % 24;
+      out.push((UT - d.getTimezoneOffset() / 60 + 48) % 24);
+    }
+    return out; // [nascer, pôr] em horas locais
+  }
+  function isNight() {
+    var p = pos || lsGet('cx_pos', [-31.7654, -52.3376]), d = new Date(), sh = sunHours(d, p[0], p[1]);
+    var h = d.getHours() + d.getMinutes() / 60;
+    if (!sh) return h < 6 || h >= 19;
+    return h < sh[0] || h >= sh[1];
+  }
+  function themeEff() { return S.theme === 'auto' ? (isNight() ? 'dark' : 'light') : S.theme; }
+  function mapStyle() { return S.map === 'auto' ? themeEff() : S.map; }
+  function applyTheme() {
+    var t = themeEff();
+    if (t === themeNow) return;
+    var before = themeNow ? mapStyle() : null;
+    themeNow = t;
+    var c = ' ' + document.documentElement.className + ' ';
+    document.documentElement.className = (c.replace(' light ', ' ') + (t === 'light' ? 'light' : '')).replace(/^\s+|\s+$/g, '');
+    if (map && before !== null && S.map === 'auto') setTiles();
+  }
+
+  /* ---------- Relógio ---------- */
+  var DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function tick() {
+    var d = new Date(), h = d.getHours(), t = pad(h) + ':' + pad(d.getMinutes());
+    $('dClock').textContent = t; $('bigClock').textContent = t; $('fmClock').textContent = t;
+    $('bigDate').textContent = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+    $('greet').textContent = h >= 5 && h < 12 ? 'Bom dia' : (h < 18 && h >= 12 ? 'Boa tarde' : 'Boa noite');
+    applyTheme();
+    setTimeout(tick, (60 - d.getSeconds()) * 1000 + 50);
+  }
+
+  /* ---------- Mapa e GPS ---------- */
+  var map = null, car = null, tiles = [], follow = !!S.follow, pos = null, lastFix = 0, tileErr = 0, tileOk = 0;
+  // Fontes de mapa gratuitas e sem chave (a CARTO passou a exigir chave paga e mostrava "API KEY REQUIRED").
+  // No modo automático, se uma fonte falhar no iOS 9, passa para a próxima e lembra a que funcionou.
+  var PROV = {
+    osm: { nome: 'OpenStreetMap', layers: function () { return [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }]]; } },
+    esri: { nome: 'Esri', layers: function () {
+      var b = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+      return mapStyle() === 'light' ? [[b + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Mapa © Esri' }]] :
+        [[b + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, attribution: 'Mapa © Esri' }],
+         [b + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 }]];
+    } }
+  };
+  // mapa escuro: Esri escuro → OSM; mapa claro: OSM → Esri
+  function ordem() { return mapStyle() === 'light' ? ['osm', 'esri'] : ['esri', 'osm']; }
+  function okKey() { return 'cx_tiles_ok_' + mapStyle(); }
+  var provAtual = null;
+  function escolherProv() {
+    if (S.tiles && S.tiles !== 'auto' && PROV[S.tiles]) return S.tiles;
+    var ok = lsGet(okKey(), null);
+    return ok && PROV[ok] ? ok : ordem()[0];
+  }
+  function setTiles(id) {
+    var i;
+    for (i = 0; i < tiles.length; i++) map.removeLayer(tiles[i]);
+    tiles = []; tileErr = 0; tileOk = 0;
+    provAtual = id || escolherProv();
+    var ls = PROV[provAtual].layers();
+    for (i = 0; i < ls.length; i++) {
+      var o = ls[i][1]; o.updateWhenIdle = true; o.keepBuffer = 1;
+      var t = L.tileLayer(ls[i][0], o);
+      t.on('tileerror', onTileErr);
+      t.on('tileload', onTileLoad);
+      t.addTo(map); tiles.push(t);
+    }
+    diag('map', 'Mapa: ' + PROV[provAtual].nome + ' ' + (mapStyle() === 'light' ? 'claro' : 'escuro') + (S.tiles && S.tiles !== 'auto' ? ' (escolhido nos ajustes).' : ' (automático).'));
+  }
+  function onTileLoad() {
+    netOk(); tileOk++;
+    if (tileOk === 4 && (!S.tiles || S.tiles === 'auto')) lsSet(okKey(), provAtual);
+  }
+  function onTileErr() {
+    tileErr++;
+    if (tileErr > 6 && tileOk < 2 && (!S.tiles || S.tiles === 'auto')) {
+      var ORDEM = ordem(), k = ORDEM.indexOf(provAtual);
+      if (k < ORDEM.length - 1) {
+        diag('map', 'Mapa: ' + PROV[provAtual].nome + ' não carregou; tentando ' + PROV[ORDEM[k + 1]].nome + '.');
+        try { localStorage.removeItem(okKey()); } catch (e) {}
+        setTiles(ORDEM[k + 1]);
+      } else diag('map', 'Mapa: nenhuma fonte carregou (sem internet?).');
+    }
+  }
+  function initMap() {
+    var start = lsGet('cx_pos', [-31.7654, -52.3376]);
+    map = L.map('map', { zoomControl: false, attributionControl: true, fadeAnimation: false, markerZoomAnimation: false,
+      center: start, zoom: 15 });
+    setTiles();
+    car = L.marker(start, { icon: L.divIcon({ className: 'car still', html: '<div></div>', iconSize: null }), interactive: false }).addTo(map);
+    map.on('dragstart', function () { setFollow(false); });
+    map.on('contextmenu', onLongPress);
+    on($('bZin'), 'click', function () { map.zoomIn(); });
+    on($('bZout'), 'click', function () { map.zoomOut(); });
+    on($('bFollow'), 'click', function () { setFollow(true); if (pos) map.setView(pos, Math.max(map.getZoom(), 16)); });
+    setFollow(follow);
+  }
+  function setFollow(v) { follow = v; $('bFollow').style.color = v ? '#3fa9f5' : '#fff'; hupApply(null); }
+  var prevFix = null, spdSmooth = 0;
+  function onPos(p) {
+    var c = p.coords, ll = [c.latitude, c.longitude], now = p.timestamp || new Date().getTime(), kmh = null;
+    if (c.speed != null && c.speed >= 0) kmh = c.speed * 3.6;
+    else if (prevFix) {
+      var dt = (now - prevFix.t) / 1000;
+      if (dt >= 1) kmh = map.distance(ll, prevFix.ll) / dt * 3.6;
+    }
+    if (kmh != null) { spdSmooth = spdSmooth * 0.5 + kmh * 0.5; if (spdSmooth < 3) spdSmooth = 0; }
+    prevFix = { ll: ll, t: now };
+    var firstFix = !pos;
+    pos = ll; lastFix = new Date().getTime();
+    if (firstFix && hav(ll, ROBO) > 60000) setTimeout(loadWx, 500);
+    car.setLatLng(ll);
+    var el = car.getElement ? car.getElement() : car._icon;
+    if (el) {
+      var moving = spdSmooth > 5 && c.heading != null && !isNaN(c.heading);
+      el.className = el.className.replace(/ still/g, '') + (moving ? '' : ' still');
+      if (moving) { var a = el.firstChild; a.style.webkitTransform = a.style.transform = 'rotate(' + c.heading + 'deg)'; }
+      hupApply(moving ? c.heading : null);
+    }
+    $('spd').textContent = kmh == null && !spdSmooth ? '–' : Math.round(spdSmooth);
+    $('ovGps').textContent = 'GPS ' + (c.accuracy ? '±' + Math.round(c.accuracy) + ' m' : 'ok');
+    navOnPos(ll, spdSmooth, c.accuracy || 20);
+    if (follow) {
+      var z = spdSmooth > 80 ? 15 : (spdSmooth > 40 ? 16 : 17);
+      map.setView(ll, map.getZoom() < 14 ? z : (Math.abs(map.getZoom() - z) >= 1 ? z : map.getZoom()), { animate: true });
+    }
+    if (Math.random() < 0.05) lsSet('cx_pos', ll);
+    diag('gps', 'GPS: última posição às ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()) + ', precisão ' + Math.round(c.accuracy || 0) + ' m.');
+  }
+  function onPosErr(e) {
+    var m = e && e.code === 1 ? 'Localização negada: Ajustes → Privacidade → Localização → Safari.' : 'Sem sinal de GPS no momento.';
+    $('ovGps').textContent = e && e.code === 1 ? 'GPS sem permissão' : 'Sem sinal de GPS';
+    gpsNeg = !!(e && e.code === 1); wxAge();
+    diag('gps', 'GPS: ' + m);
+  }
+  function startGps() {
+    if (!navigator.geolocation) { onPosErr(); return; }
+    navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
+  }
+  setInterval(function () {
+    var ok = new Date().getTime() - lastFix < 15000;
+    $('dGps').className = 'dot' + (ok ? ' ok' : '');
+    if (!ok && lastFix) { $('spd').textContent = '–'; }
+  }, 5000);
+
+  var lastNet = 0;
+  function netOk() { lastNet = new Date().getTime(); $('dNet').className = 'dot ok'; offChk(); }
+  // sem internet: aviso discreto; a rota, a voz e o GPS continuam (o GPS do iPad não depende da rede)
+  function offChk() {
+    var off = navigator.onLine === false;
+    $('offB').textContent = nav ? 'Sem internet · seguindo a rota' : 'Sem internet';
+    if (((' ' + document.body.className + ' ').indexOf(' off ') >= 0) !== off) bodyFlag('off', off);
+  }
+  on(window, 'online', offChk); on(window, 'offline', offChk);
+  setInterval(function () { if (new Date().getTime() - lastNet > 120000 || navigator.onLine === false) $('dNet').className = 'dot'; }, 10000);
+
+  /* ---------- Mapa maximizado ---------- */
+  function setMax(v) {
+    S.max = v; saveS();
+    document.body.className = document.body.className.replace(/ ?max/g, '') + (v ? ' max' : '');
+    $('bMax').innerHTML = ic(v ? 'shrink' : 'expand');
+    setTimeout(placeMini, 120);
+    if (map) setTimeout(function () { if (hupOn) { hupOn = false; hupApply(null); } else map.invalidateSize(); }, 60);
+  }
+  on($('bMax'), 'click', function () { setMax(!S.max); });
+  function bodyFlag(f, v) {
+    var c = ' ' + document.body.className + ' ';
+    c = c.replace(' ' + f + ' ', ' ');
+    document.body.className = (c + (v ? f : '')).replace(/^\s+|\s+$/g, '').replace(/\s+/g, ' ');
+  }
+
+  /* ---------- Rotas e navegação ----------
+     Busca de endereço: Nominatim (OpenStreetMap); reserva: Photon.
+     Rotas: Valhalla (instruções em português, até 3 caminhos); reserva: OSRM. */
+  function hav(a, b) {
+    var R = 6371000, d1 = (b[0] - a[0]) * Math.PI / 180, d2 = (b[1] - a[1]) * Math.PI / 180;
+    var x = Math.sin(d1 / 2) * Math.sin(d1 / 2) + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(d2 / 2) * Math.sin(d2 / 2);
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  function decodePoly(str, prec) {
+    var idx = 0, lat = 0, lng = 0, out = [], f = Math.pow(10, prec || 6);
+    while (idx < str.length) {
+      var b, shift = 0, res = 0;
+      do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lat += (res & 1) ? ~(res >> 1) : (res >> 1);
+      shift = 0; res = 0;
+      do { b = str.charCodeAt(idx++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lng += (res & 1) ? ~(res >> 1) : (res >> 1);
+      out.push([lat / f, lng / f]);
+    }
+    return out;
+  }
+  function fmtKm(m) { return m < 950 ? (Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(m < 9950 ? 1 : 0).replace('.', ',') + ' km'; }
+  function fmtMin(sec) { var m = Math.max(1, Math.round(sec / 60)); return m >= 60 ? Math.floor(m / 60) + ' h ' + pad(m % 60) : m + ' min'; }
+  function clock(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  var VKIND = { 1: 'straight', 7: 'straight', 8: 'straight', 17: 'straight', 22: 'straight', 25: 'straight', 28: 'straight', 29: 'straight',
+    2: 'right', 10: 'right', 11: 'right', 3: 'left', 14: 'left', 15: 'left', 9: 'sright', 18: 'sright', 20: 'sright', 23: 'sright',
+    16: 'sleft', 19: 'sleft', 21: 'sleft', 24: 'sleft', 12: 'uturn', 13: 'uturn', 4: 'arrive', 5: 'arrive', 6: 'arrive', 26: 'round', 27: 'round' };
+  function prepRoute(r) {
+    var cum = [0], i;
+    for (i = 1; i < r.shape.length; i++) cum.push(cum[i - 1] + hav(r.shape[i - 1], r.shape[i]));
+    r.cum = cum; r.total = cum[cum.length - 1] || 1;
+    return r;
+  }
+  function parseValhalla(j) {
+    var trips = [], out = [], i;
+    if (j && j.trip) trips.push(j.trip);
+    if (j && j.alternates) for (i = 0; i < j.alternates.length; i++) if (j.alternates[i].trip) trips.push(j.alternates[i].trip);
+    for (i = 0; i < trips.length; i++) {
+      var leg = trips[i].legs && trips[i].legs[0]; if (!leg) continue;
+      var man = [], k, m, via = '', viaLen = 0;
+      for (k = 0; k < leg.maneuvers.length; k++) {
+        m = leg.maneuvers[k];
+        man.push({ txt: m.instruction, voice: m.verbal_pre_transition_instruction || m.instruction, kind: VKIND[m.type] || 'straight', idx: m.begin_shape_index });
+        if (m.street_names && m.length > viaLen) { viaLen = m.length; via = m.street_names[0]; }
+      }
+      out.push(prepRoute({ shape: decodePoly(leg.shape, 6), man: man, km: trips[i].summary.length, sec: trips[i].summary.time, via: via, toll: !!trips[i].summary.has_toll, src: 'Valhalla' }));
+    }
+    return out;
+  }
+  var OMOD = { 'right': ['right', 'Vire à direita'], 'left': ['left', 'Vire à esquerda'], 'slight right': ['sright', 'Mantenha-se à direita'],
+    'slight left': ['sleft', 'Mantenha-se à esquerda'], 'sharp right': ['right', 'Vire acentuadamente à direita'],
+    'sharp left': ['left', 'Vire acentuadamente à esquerda'], 'straight': ['straight', 'Siga em frente'], 'uturn': ['uturn', 'Faça o retorno'] };
+  function nearestIdx(shape, ll, from) {
+    var best = from || 0, bd = 1e12, i;
+    for (i = from || 0; i < shape.length; i++) { var d = hav(shape[i], ll); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  function parseOsrm(j) {
+    var out = [], i;
+    if (!j || !j.routes) return out;
+    for (i = 0; i < j.routes.length && i < 3; i++) {
+      var rt = j.routes[i], shape = decodePoly(rt.geometry, 6), man = [], last = 0, via = '', viaLen = 0, k, st, mm, name, kind, txt;
+      var steps = rt.legs[0].steps;
+      for (k = 0; k < steps.length; k++) {
+        st = steps[k]; mm = st.maneuver; name = st.name || '';
+        if (st.distance > viaLen && name) { viaLen = st.distance; via = name; }
+        if (mm.type === 'arrive') { kind = 'arrive'; txt = 'Você chegou ao destino'; }
+        else if (mm.type === 'depart') { kind = 'straight'; txt = 'Siga' + (name ? ' pela ' + name : ' em frente'); }
+        else if (mm.type === 'roundabout' || mm.type === 'rotary') { kind = 'round'; txt = 'Na rotatória, pegue a ' + (mm.exit || 1) + 'ª saída' + (name ? ' para a ' + name : ''); }
+        else { var om = OMOD[mm.modifier] || OMOD.straight; kind = om[0]; txt = om[1] + (name ? ' na ' + name : ''); }
+        last = nearestIdx(shape, [mm.location[1], mm.location[0]], last);
+        man.push({ txt: txt, voice: txt, kind: kind, idx: last });
+      }
+      out.push(prepRoute({ shape: shape, man: man, km: rt.distance / 1000, sec: rt.duration, via: via, src: 'OSRM' }));
+    }
+    return out;
+  }
+  // O iOS 9 recusa os certificados dos serviços abertos; o "serviço de rotas" (Google Apps Script
+  // na conta do usuário) faz a ponte. Sem ele, tenta direto (funciona em aparelhos mais novos).
+  function proxyUrl() { return (S.proxy || '').replace(/^\s+|\s+$/g, ''); }
+  // chave de acesso do serviço: fica só neste aparelho (não vai para o GitHub)
+  function svc(q) { return proxyUrl() + '?k=' + encodeURIComponent(S.key || '') + '&' + q; }
+  // leva o usuário direto ao passo a passo do serviço
+  function openSetup() {
+    show('set');
+    $('proxyBox').style.display = 'block';
+    var ch = $('proxyToggle').querySelector('.chev'); if (ch) ch.textContent = '⌄';
+    setTimeout(function () { try { $('setBox').scrollTop = $('proxyToggle').offsetTop - 20; } catch (e) {} }, 60);
+  }
+  var HELP_TXT = 'Rotas e notícias usam um serviço gratuito na sua conta Google. <b>Toque aqui para ver como configurar</b> (uns 5 minutos).';
+  function svcErr(j, err) {
+    var e = err || (j && j.error) || '';
+    return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : e;
+  }
+  // junta caminhos alternativos de outra fonte, descartando os que são quase o mesmo trajeto
+  function overlap(a, b) {
+    var n = 24, hit = 0, k, p, i, step = Math.max(1, Math.floor(b.shape.length / 400)), d;
+    for (k = 1; k < n; k++) {
+      p = a.shape[Math.floor(a.shape.length * k / n)];
+      for (i = 0; i < b.shape.length; i += step) { d = hav(p, b.shape[i]); if (d < 400 + step * 60) { hit++; break; } }
+    }
+    return hit / (n - 1);
+  }
+  function mergeAlt(base, extra) {
+    var out = base.slice(), i, k, dup;
+    for (i = 0; i < extra.length && out.length < 3; i++) {
+      dup = false;
+      for (k = 0; k < out.length; k++) if (overlap(extra[i], out[k]) > 0.85) { dup = true; break; }
+      if (!dup) out.push(extra[i]);
+    }
+    return out;
+  }
+  function getRoutes(from, to, cb) {
+    if (proxyUrl()) {
+      jsonp(svc('a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1]), 30000, function (j, err) {
+        var r = [];
+        if (j && j.data) r = j.src === 'osrm' ? parseOsrm(j.data) : parseValhalla(j.data);
+        if (j && j.osrm) r = mergeAlt(r, parseOsrm(j.osrm));
+        if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); }
+        else diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + ').');
+        cb(r, svcErr(j, err));
+      });
+      return;
+    }
+    var q = { locations: [{ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }], costing: 'auto', alternates: 2,
+      directions_options: { language: 'pt-BR', units: 'kilometers' } };
+    xhrJSON('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 20000, function (j, err) {
+      var r = j ? parseValhalla(j) : [];
+      if (r.length) { netOk(); diag('route', 'Rotas: Valhalla direto ok.'); }
+      else diag('route', 'Rotas: Valhalla direto falhou (' + (err || 'sem rota') + '). Configure o serviço de rotas nos Ajustes.');
+      cb(r, err);
+    });
+  }
+  function geocode(q, cb) {
+    var c = pos || (map ? [map.getCenter().lat, map.getCenter().lng] : [-31.77, -52.34]);
+    if (proxyUrl() && !S.key) { diag('geo', 'Busca: serviço sem chave de acesso.'); cb(null, 'NOPROXY'); return; }
+    if (proxyUrl()) {
+      jsonp(svc('a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q)), 30000, function (j, err) {
+        if (j && j.results) { netOk(); diag('geo', 'Busca de endereço: ok pelo serviço de rotas.'); cb(j.results); }
+        else { diag('geo', 'Busca: serviço de rotas falhou (' + svcErr(j, err) + ').'); cb(null, svcErr(j, err)); }
+      });
+      return;
+    }
+    var vb = (c[1] - 0.6) + ',' + (c[0] + 0.6) + ',' + (c[1] + 0.6) + ',' + (c[0] - 0.6);
+    xhrJSON('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR&viewbox=' + vb + '&q=' + encodeURIComponent(q), 15000, function (j, err) {
+      if (j && j.length != null) {
+        netOk(); diag('geo', 'Busca de endereço: direto ok.');
+        cb(j.map(function (r) { var p = String(r.display_name).split(', '); return { n: p[0], sub: p.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon }; }));
+        return;
+      }
+      diag('geo', 'Busca direta falhou (' + err + '). Configure o serviço de rotas nos Ajustes.');
+      cb(null, 'NOPROXY');
+    });
+  }
+
+  var destRes = [], destSel = null, routes = [], routeSel = 0, routeLayers = [], pinMk = null, nav = null;
+  function clearRouteDraw() {
+    for (var i = 0; i < routeLayers.length; i++) map.removeLayer(routeLayers[i]);
+    routeLayers = [];
+  }
+  function drawRoutes() {
+    clearRouteDraw();
+    var i, sel = null;
+    for (i = 0; i < routes.length; i++) {
+      if (i === routeSel) continue;
+      routeLayers.push(L.polyline(routes[i].shape, { color: '#8a8f98', weight: 6, opacity: 0.7, interactive: false }).addTo(map));
+    }
+    if (routes[routeSel]) {
+      routeLayers.push(L.polyline(routes[routeSel].shape, { color: '#0b3d91', weight: 10, opacity: 0.9, interactive: false }).addTo(map));
+      sel = L.polyline(routes[routeSel].shape, { color: '#3fa9f5', weight: 6, opacity: 1, interactive: false }).addTo(map);
+      routeLayers.push(sel);
+    }
+    return sel;
+  }
+  function setPin(ll) {
+    if (pinMk) map.removeLayer(pinMk);
+    pinMk = ll ? L.marker(ll, { icon: L.divIcon({ className: 'pin', iconSize: null }), interactive: false }).addTo(map) : null;
+  }
+  function openDest() {
+    bodyFlag('dest', true);
+    sizeDest();
+    if (!destSel) showRecents();
+    setTimeout(function () { try { $('dq').focus(); } catch (e) {} }, 100);
+  }
+  function closeDest(keep) {
+    bodyFlag('dest', false);
+    if (!keep) { routes = []; destSel = null; clearRouteDraw(); setPin(null); $('dStart').style.display = 'none'; $('dMaps').style.display = 'none'; $('dq').value = ''; }
+  }
+  function recents() { return lsGet('cx_dest', []); }
+  function showRecents() {
+    var r = recents(), html = '', i;
+    destRes = r;
+    if (r.length) { html = '<div class="dsec">Recentes</div>'; for (i = 0; i < r.length; i++) html += '<div class="dr" data-d="' + i + '">' + esc(r[i].n) + '<small>' + esc(r[i].sub) + '</small></div>'; }
+    else html = '<div class="msg" style="padding:16px">Digite um endereço ou lugar e toque em Buscar.<br><br>Dica: segure o dedo no mapa para ir até um ponto.</div>';
+    $('destList').innerHTML = html;
+  }
+  function doSearch() {
+    var q = $('dq').value.replace(/^\s+|\s+$/g, '');
+    if (!q) { showRecents(); return; }
+    $('dq').blur();
+    $('destList').innerHTML = '<div class="msg" style="padding:16px">Buscando…</div>';
+    geocode(q, function (res, err) {
+      if (!res) {
+        diag('geo', 'Busca de endereço falhou: ' + err + '.');
+        var needSetup = err === 'NOPROXY' || /chave de acesso/.test(err || '');
+        $('destList').innerHTML = '<div class="msg" style="padding:16px">' + (needSetup ? '' : '<b>Busca indisponível agora.</b> Tente de novo em instantes, ou feche e <b>segure o dedo no mapa</b> para marcar o destino.') +
+          (needSetup ? '<a class="help" id="dHelp">' + HELP_TXT + '</a>' : '') + '</div>';
+        var hb = $('dHelp'); if (hb) on(hb, 'click', function () { closeDest(false); openSetup(); });
+        $('dMaps').style.display = 'block'; return;
+      }
+      destRes = res;
+      var html = '', i;
+      for (i = 0; i < res.length; i++) html += '<div class="dr" data-d="' + i + '">' + esc(res[i].n) + '<small>' + esc(res[i].sub) + '</small></div>';
+      $('destList').innerHTML = html || '<div class="msg" style="padding:16px">Nada encontrado. Tente incluir a cidade.</div>';
+    });
+  }
+  function chooseDest(d) {
+    destSel = d; setPin([d.lat, d.lon]); $('dMaps').style.display = 'block';
+    var r = recents().filter(function (x) { return Math.abs(x.lat - d.lat) > 1e-4 || Math.abs(x.lon - d.lon) > 1e-4; });
+    r.unshift(d); lsSet('cx_dest', r.slice(0, 8));
+    var from = pos;
+    if (!from) { $('destList').innerHTML = '<div class="msg" style="padding:16px">Aguardando o GPS para calcular a rota…</div>'; waitGpsThen(function () { chooseDest(d); }); return; }
+    $('destList').innerHTML = '<div class="msg" style="padding:16px">Calculando rotas…</div>';
+    getRoutes(from, [d.lat, d.lon], function (rs, err) {
+      if (destSel !== d) return;
+      rs.sort(function (x, y) { return x.sec - y.sec; });
+      routes = rs; routeSel = 0;
+      if (!rs.length) {
+        if (!svcReady() || /chave de acesso/.test(err || '')) {
+          $('destList').innerHTML = '<div class="msg" style="padding:16px"><a class="help" id="dHelp">' + HELP_TXT + '</a></div>';
+          on($('dHelp'), 'click', function () { closeDest(false); openSetup(); });
+        } else $('destList').innerHTML = '<div class="msg" style="padding:16px">Não foi possível calcular a rota (' + esc(err || 'sem caminho') + ').</div>';
+        return;
+      }
+      renderRouteOpts();
+      setFollow(false);
+      var sel = drawRoutes();
+      if (sel) map.fitBounds(sel.getBounds(), { paddingTopLeft: [380, 30], paddingBottomRight: [30, 30] });
+    });
+  }
+  function renderRouteOpts() {
+    var html = '<div class="dhd"><b>' + esc(destSel.n) + '</b>' + (destSel.sub ? '<small>' + esc(destSel.sub) + '</small>' : '') + '</div>';
+    var best = 1e12, now = new Date().getTime(), i, r, chips, dm;
+    for (i = 0; i < routes.length; i++) if (routes[i].sec < best) best = routes[i].sec;
+    for (i = 0; i < routes.length; i++) {
+      r = routes[i];
+      dm = Math.max(1, Math.round(r.sec / 60)) - Math.max(1, Math.round(best / 60));
+      chips = dm < 1 ? '<span class="rtag g">Mais rápida</span>' : '<span class="rtag">+' + fmtMin(dm * 60) + '</span>';
+      if (r.toll) chips += '<span class="rtag y">Pedágio</span>';
+      html += '<div class="rc' + (i === routeSel ? ' on' : '') + '" data-r="' + i + '"><i></i>' +
+        '<div class="rt num">' + fmtMin(r.sec) + '</div>' +
+        '<div class="ra">chegada<b class="num">' + clock(now + r.sec * 1000) + '</b></div>' +
+        '<div class="rv">' + fmtKm(r.km * 1000) + (r.via ? ' · via ' + esc(r.via) : '') + '</div>' + chips + '</div>';
+    }
+    html += '<div class="rnote">' + (routes.length > 1 ? 'Toque numa opção para ver no mapa.' : 'Só há um caminho razoável até este destino.') + '</div>';
+    $('destList').innerHTML = html;
+    $('dStart').style.display = 'block';
+  }
+  // a lista ocupa só o necessário, sem passar da altura do mapa
+  function sizeDest() {
+    var h = $('mapWrap').clientHeight - 20 - 68 - 64;
+    $('destList').style.maxHeight = Math.max(120, h) + 'px';
+  }
+  on(window, 'resize', function () { if (document.body.className.indexOf('dest') >= 0) sizeDest(); });
+  var gpsWaiters = [];
+  function waitGpsThen(fn) { gpsWaiters.push(fn); }
+  on($('ovSearch'), 'click', openDest);
+  on($('dGo'), 'click', doSearch);
+  on($('dq'), 'keydown', function (e) { if (e.keyCode === 13) doSearch(); });
+  on($('dClose'), 'click', function () { closeDest(false); });
+  on($('destList'), 'click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && (t.getAttribute('data-d') != null || t.getAttribute('data-r') != null))) t = t.parentNode;
+    if (!t || t === this) return;
+    if (t.getAttribute('data-d') != null) chooseDest(destRes[+t.getAttribute('data-d')]);
+    else { routeSel = +t.getAttribute('data-r'); renderRouteOpts(); drawRoutes(); }
+  });
+  on($('dStart'), 'click', function () { if (routes[routeSel]) startNav(routes[routeSel], destSel); });
+  // reserva: abrir no app Mapas do iPad (sai da Central)
+  on($('dMaps'), 'click', function () {
+    var q = destSel ? destSel.lat + ',' + destSel.lon : $('dq').value.replace(/^\s+|\s+$/g, '');
+    if (q) location.href = 'http://maps.apple.com/?dirflg=d&daddr=' + encodeURIComponent(q);
+  });
+
+  /* voz (síntese do próprio iPad, em português) */
+  function say(t) {
+    if (!S.voice || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try { var u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+  function updVoiceBtn() { $('navVoice').innerHTML = ic(S.voice ? 'sound' : 'mute'); }
+  on($('navVoice'), 'click', function () { S.voice = !S.voice; saveS(); $('sVoice').checked = S.voice; updVoiceBtn(); if (S.voice) say('Voz ligada'); });
+
+  // Rumo para cima: na navegação o mapa (maior que a tela, para não sobrar canto vazio) gira em volta do carro.
+  // Só gira acima de ~5 km/h e quando a direção muda 10° ou mais; parado, fica como está.
+  var hupOn = false, hupDeg = 0;
+  function setRot(d) { var m = $('map'); m.style.webkitTransform = m.style.transform = d ? 'rotate(' + (-d) + 'deg)' : ''; }
+  function hupApply(heading) {
+    if (!map) return;
+    var want = !!(nav && S.hup && follow && map);
+    if (want !== hupOn) {
+      hupOn = want; bodyFlag('hup', want);
+      var m = $('map');
+      if (want) {
+        var w = $('mapWrap').clientWidth, h = $('mapWrap').clientHeight, dd = Math.ceil(Math.sqrt(w * w + h * h));
+        m.style.cssText = 'left:50%;top:50%;right:auto;bottom:auto;width:' + dd + 'px;height:' + dd + 'px;margin:' + (-dd / 2) + 'px 0 0 ' + (-dd / 2) + 'px';
+      } else { m.style.cssText = ''; hupDeg = 0; }
+      setRot(hupOn ? hupDeg : 0);
+      map.invalidateSize(false);
+      if (pos && follow) map.setView(pos, map.getZoom(), { animate: false });
+    }
+    if (hupOn && heading != null && !isNaN(heading)) {
+      var diff = ((heading - hupDeg) % 360 + 540) % 360 - 180;
+      if (Math.abs(diff) >= 10) { hupDeg += diff; setRot(hupDeg); }
+    }
+  }
+  on(window, 'resize', function () { if (hupOn) { hupOn = false; hupApply(null); } });
+  function startNav(r, d) {
+    nav = { r: r, d: d, idx: 0, mi: 1, spoken: {}, off: 0, lastRe: 0, arrived: false };
+    closeDest(true);
+    clearRouteDraw();
+    routes = [r]; routeSel = 0; drawRoutes();
+    bodyFlag('nav', true);
+    setFollow(true);
+    if (pos) map.setView(pos, 17);
+    say('Iniciando rota. ' + (r.man[0] ? r.man[0].voice : ''));
+    if (pos) navOnPos(pos, 0, 20); else updNavUi(r.total, 0);
+  }
+  function endNav(msg) {
+    nav = null; bodyFlag('nav', false); hupApply(null);
+    routes = []; destSel = null; clearRouteDraw(); setPin(null); $('dStart').style.display = 'none';
+    if (msg) diag('route', msg);
+  }
+  on($('navEnd'), 'click', function () { endNav(); });
+  function reroute() {
+    if (!nav || !pos) return;
+    nav.lastRe = new Date().getTime(); nav.off = 0;
+    if (navigator.onLine === false) { offChk(); return; }
+    $('navNext').textContent = 'Recalculando rota…';
+    say('Recalculando');
+    var d = nav.d;
+    getRoutes(pos, [d.lat, d.lon], function (rs) {
+      if (!nav || nav.d !== d || !rs.length) return;
+      nav.r = rs[0]; nav.idx = 0; nav.mi = 1; nav.spoken = {};
+      routes = [rs[0]]; routeSel = 0; drawRoutes();
+      navOnPos(pos, 0, 20);
+    });
+  }
+  function navOnPos(ll, kmh, acc) {
+    while (gpsWaiters.length) { var f = gpsWaiters.shift(); try { f(); } catch (e) {} }
+    if (!nav || nav.arrived) return;
+    var r = nav.r, sh = r.shape, i, best = nav.idx, bd = 1e12;
+    var from = Math.max(0, nav.idx - 5), to = Math.min(sh.length - 1, nav.idx + 150);
+    for (i = from; i <= to; i++) { var dd = hav(sh[i], ll); if (dd < bd) { bd = dd; best = i; } }
+    if (bd > 45 + Math.min(acc, 60)) {
+      nav.off++;
+      if (nav.off >= 3 && new Date().getTime() - nav.lastRe > 20000) { reroute(); return; }
+    } else { nav.off = 0; nav.idx = best; }
+    // próxima manobra
+    while (nav.mi < r.man.length - 1 && r.man[nav.mi].idx <= nav.idx) nav.mi++;
+    var m = r.man[nav.mi], distM = Math.max(0, r.cum[Math.min(m.idx, sh.length - 1)] - r.cum[nav.idx]);
+    var rem = Math.max(0, r.total - r.cum[nav.idx]);
+    if (rem < 35 && !nav.arrived) {
+      nav.arrived = true; say('Você chegou ao destino.');
+      $('navTxt').textContent = 'Você chegou ao destino'; $('navDist').textContent = '';
+      $('navIc').innerHTML = ic('arrive');
+      setTimeout(function () { if (nav && nav.arrived) endNav('Navegação: chegou ao destino.'); }, 8000);
+      return;
+    }
+    var k = nav.mi, low = m.kind === 'arrive' ? 'você chega ao destino.' : m.voice.charAt(0).toLowerCase() + m.voice.slice(1);
+    if (distM < 650 && distM > 350 && kmh > 55 && !nav.spoken[k + 'f']) { nav.spoken[k + 'f'] = 1; say('Em 500 metros, ' + low); }
+    else if (distM < 230 && distM > 70 && !nav.spoken[k + 'n']) { nav.spoken[k + 'n'] = 1; say('Em ' + (Math.round(distM / 50) * 50) + ' metros, ' + low); }
+    else if (distM <= 45 && m.kind !== 'arrive' && !nav.spoken[k + 'a']) { nav.spoken[k + 'a'] = 1; nav.spoken[k + 'n'] = 1; say(m.voice); }
+    updNavUi(rem, distM);
+  }
+  function updNavUi(rem, distM) {
+    var r = nav.r, m = r.man[nav.mi] || r.man[r.man.length - 1], nx = r.man[nav.mi + 1];
+    $('navIc').innerHTML = ic(m.kind);
+    $('navDist').textContent = fmtKm(distM);
+    $('navTxt').textContent = m.txt;
+    $('navNext').textContent = nx ? 'Depois: ' + nx.txt : '';
+    var secLeft = r.sec * rem / r.total;
+    $('navEta').textContent = clock(new Date().getTime() + secLeft * 1000);
+    $('navInfo').textContent = 'chegada · ' + fmtMin(secLeft) + ' · ' + fmtKm(rem);
+  }
+  // segurar o dedo no mapa: ir até esse ponto
+  function onLongPress(e) {
+    var d = { n: 'Ponto no mapa', sub: e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5), lat: e.latlng.lat, lon: e.latlng.lng };
+    openDest(); chooseDest(d);
+  }
+
+  /* ---------- Player (rádios e podcasts) ---------- */
+  var au = $('au'), now = null, wantPlay = false, triedHttp = false, triedFinal = false, stallSince = 0, pendingSeek = 0;
+  // now = {type:'radio', st:[...]} ou {type:'pod', ep:{...}}
+  function initials(n) { var p = String(n || '?').replace(/^r[aá]dio\s+/i, '').split(/\s+/); return (p[0] ? p[0].charAt(0) : '?') + (p[1] ? p[1].charAt(0) : ''); }
+  function artHtml(el, url, n) {
+    el.style.backgroundImage = ''; el.textContent = initials(n).toUpperCase();
+    if (!url) return;
+    var im = new Image();
+    im.onload = function () { el.style.backgroundImage = 'url("' + url.replace(/"/g, '') + '")'; el.textContent = ''; };
+    im.src = url;
+  }
+  function setState(t) { $('npState').textContent = t; npTxt = t; updProg(true); }
+  // tempo do episódio: só para podcast, e o texto muda no máximo 1 vez por segundo
+  var npTxt = '', progSec = -1;
+  function fmtT(s) {
+    s = Math.max(0, Math.floor(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (h ? h + ':' + pad(m) : m) + ':' + pad(x);
+  }
+  function podDur() { var d = au.duration; return d && isFinite(d) ? d : (now && now.ep && now.ep.dur) || 0; }
+  function updProg(force) {
+    var show = now && now.type === 'pod' && (npTxt === '' || npTxt === 'Pausado') && podDur() > 0;
+    var np = $('np'), want = show ? 'card pgon' : 'card';
+    if (np.className !== want) np.className = want;
+    if (!show) { progSec = -1; return; }
+    var cur = au.currentTime || 0, sec = Math.floor(cur);
+    if (!force && sec === progSec) return;
+    progSec = sec;
+    var d = podDur();
+    $('npFill').style.width = Math.min(100, cur / d * 100) + '%';
+    $('npCur').textContent = fmtT(cur);
+    $('npLeft').textContent = '−' + fmtT(d - cur);
+  }
+  on(au, 'timeupdate', function () { updProg(false); });
+  on(au, 'loadedmetadata', function () { updProg(true); });
+  // tocar na linha pula para aquele ponto
+  on($('npBar'), 'click', function (e) {
+    var d = podDur(); if (!d || !now || now.type !== 'pod') return;
+    var r = this.getBoundingClientRect(), f = (e.clientX - r.left) / (r.right - r.left);
+    f = Math.max(0, Math.min(0.995, f));
+    try { au.currentTime = f * d; } catch (er) {}
+    if (!wantPlay) savePodPos();
+    updProg(true);
+  });
+  function updPlayer() {
+    var name = 'Nada tocando', sub = 'Escolha uma rádio ou podcast', art = null;
+    if (now && now.type === 'radio') { name = now.st[1]; sub = [now.st[5], now.st[4]].filter(Boolean).join(' · ') || 'Rádio'; art = now.st[3]; }
+    if (now && now.type === 'pod') { name = now.ep.name; sub = now.ep.pod; art = now.ep.art; }
+    $('npName').textContent = name; $('npSub').textContent = sub;
+    if (now) artHtml($('npArt'), art, name); else { $('npArt').style.backgroundImage = ''; $('npArt').innerHTML = '<span class="npArtIc">' + ic('note') + '</span>'; }
+    var playing = wantPlay, pi = ic(playing ? 'pause' : 'play');
+    $('bPlay').innerHTML = pi; $('fmPlay').innerHTML = pi;
+    $('fmName').textContent = name; $('fmSub').textContent = sub;
+    each(qa('.mini'), function (m) {
+      m.querySelector('.mt').textContent = name; m.querySelector('.ms').textContent = sub;
+      m.querySelector('.mPlay').innerHTML = pi;
+    });
+    var isPod = now && now.type === 'pod';
+    $('bPrev').innerHTML = ic(isPod ? 'back15' : 'prev'); $('bNext').innerHTML = ic(isPod ? 'fwd30' : 'next');
+    each(qa('#rList .row'), function (r) { r.className = 'row' + (now && now.type === 'radio' && r.getAttribute('data-id') === now.st[0] + '|' + now.st[2] ? ' playing' : ''); });
+  }
+  function safePlay() {
+    var p = au.play(); if (p && p.then) { /* Safari 9 não devolve Promise; navegadores novos sim */ p['catch'](function () {}); }
+  }
+  function load(url) {
+    triedHttp = false; stallSince = 0;
+    au.src = url; au.load(); safePlay();
+  }
+  function playRadio(st) {
+    if (tvEl) tvClose();
+    savePodPos();
+    now = { type: 'radio', st: st }; wantPlay = true; setState('Conectando…');
+    lsSet('cx_last', now);
+    load(st[2]); updPlayer();
+  }
+  function playEp(ep) {
+    if (tvEl) tvClose();
+    savePodPos(); triedFinal = false;
+    if (ep.orig) ep = (function (o) { var c = {}, k; for (k in o) c[k] = o[k]; c.url = o.orig; delete c.orig; return c; })(ep);
+    now = { type: 'pod', ep: ep }; wantPlay = true; setState('Carregando episódio…');
+    lsSet('cx_last', now);
+    var pp = lsGet('cx_ppos', {});
+    pendingSeek = pp[ep.id] && pp[ep.id] < (ep.dur || 1e9) - 30 ? pp[ep.id] : 0;
+    load(ep.url); updPlayer();
+  }
+  function toggle() {
+    if (!now) { var l = lsGet('cx_last', null); if (l) { if (l.type === 'radio') playRadio(l.st); else playEp(l.ep); } else show('radio'); return; }
+    if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); }
+    else { wantPlay = true; if (now.type === 'radio') { setState('Conectando…'); load(now.st[2]); } else if (au.src && au.src !== location.href) { safePlay(); } else { playEp(now.ep); } }
+    updPlayer();
+  }
+  function step(dir) {
+    if (now && now.type === 'pod') { try { au.currentTime = Math.max(0, au.currentTime + (dir < 0 ? -15 : 30)); } catch (e) {} return; }
+    var favs = lsGet('cx_favs', []);
+    if (!favs.length) return;
+    var i = -1, k;
+    if (now && now.type === 'radio') for (k = 0; k < favs.length; k++) if (favs[k][2] === now.st[2]) i = k;
+    i = (i + dir + favs.length) % favs.length;
+    playRadio(favs[i]);
+  }
+  on($('bPlay'), 'click', toggle);
+  on($('fmPlay'), 'click', toggle);
+  on($('bPrev'), 'click', function () { step(-1); });
+  on($('bNext'), 'click', function () { step(1); });
+  each(qa('.mPlay'), function (b) { on(b, 'click', toggle); });
+  each(qa('.mPrev'), function (b) { on(b, 'click', function () { step(-1); }); });
+  each(qa('.mNext'), function (b) { on(b, 'click', function () { step(1); }); });
+
+  on(au, 'playing', function () {
+    stallSince = 0; netOk();
+    setState(now && now.type === 'radio' ? 'Ao vivo' : '');
+    if (pendingSeek) { var s = pendingSeek; pendingSeek = 0; try { au.currentTime = s; } catch (e) {} }
+  });
+  on(au, 'waiting', function () { if (wantPlay) { setState('Carregando…'); stallSince = stallSince || new Date().getTime(); } });
+  on(au, 'stalled', function () { if (wantPlay) stallSince = stallSince || new Date().getTime(); });
+  on(au, 'error', function () {
+    if (!wantPlay || !au.src || au.src === location.href) return;
+    var src = now && now.type === 'radio' ? now.st[2] : (now ? now.ep.url : '');
+    // O iOS 9 recusa alguns certificados HTTPS modernos: tenta o mesmo endereço por http
+    if (!triedHttp && /^https:/.test(src)) {
+      triedHttp = true; diag('play', 'Tentando ' + (now.type === 'radio' ? 'rádio' : 'episódio') + ' por http.');
+      au.src = src.replace(/^https:/, 'http:'); au.load(); safePlay(); return;
+    }
+    // Episódio: pede ao serviço o endereço final (depois dos redirecionamentos) e tenta esse, por https e por http
+    if (now.type === 'pod' && !triedFinal && svcReady()) {
+      triedFinal = true; setState('Tentando outro caminho…');
+      var ep0 = now.ep;
+      jsonp(svc('a=final&u=' + encodeURIComponent(src)), 20000, function (j) {
+        if (!now || now.ep !== ep0 || !wantPlay) return;
+        var f = j && j.url;
+        if (f && f !== src) {
+          diag('play', 'Tentando endereço final do episódio: ' + f.split('/')[2] + '.');
+          var ne = {}, kk; for (kk in ep0) ne[kk] = ep0[kk];
+          ne.orig = ep0.url; ne.url = f; now.ep = ne;
+          triedHttp = false; au.src = f; au.load(); safePlay();
+        } else podFail();
+      });
+      return;
+    }
+    if (now.type === 'pod') { podFail(); return; }
+    setState('Não foi possível tocar'); wantPlay = false; updPlayer();
+    diag('play', 'Falhou ao tocar: ' + (now.type === 'radio' ? now.st[1] : now.ep.name) + ' (código ' + (au.error ? au.error.code : '?') + ').');
+  });
+  function podFail() {
+    setState('Este iPad não aceita o servidor deste podcast'); wantPlay = false; updPlayer();
+    diag('play', 'Episódio não tocou: o servidor (' + String(now.ep.url).split('/')[2] + ') não é aceito por este aparelho.');
+  }
+  on(au, 'ended', function () {
+    if (now && now.type === 'pod') { var pp = lsGet('cx_ppos', {}); pp[now.ep.id] = -1; lsSet('cx_ppos', pp); wantPlay = false; setState('Terminou'); updPlayer(); }
+    else if (wantPlay) { load(now.st[2]); }
+  });
+  // Rádio travou (túnel, sinal fraco)? Reconecta sozinho.
+  setInterval(function () {
+    if (wantPlay && now && now.type === 'radio' && stallSince && new Date().getTime() - stallSince > 15000) {
+      setState('Reconectando…'); diag('play', 'Rádio reconectada às ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()) + '.');
+      load(now.st[2]);
+    }
+  }, 5000);
+  function savePodPos() {
+    if (!now || now.type !== 'pod' || !au.currentTime) return;
+    var pp = lsGet('cx_ppos', {}), keys = [], k;
+    pp[now.ep.id] = Math.floor(au.currentTime);
+    for (k in pp) keys.push(k);
+    if (keys.length > 80) delete pp[keys[0]];
+    lsSet('cx_ppos', pp);
+  }
+  setInterval(function () { if (wantPlay) savePodPos(); }, 10000);
+
+  /* ---------- Rádios ---------- */
+  var rPref = lsGet('cx_rf', {}), radios = null, rIdx = [], rFilter = rPref.f || 'all', rUf = rPref.uf || '', rCat = rPref.c || '', rShown = 60, rAdd = false;
+  var UF27 = '|Acre|Alagoas|Amapá|Amazonas|Bahia|Ceará|Distrito Federal|Espírito Santo|Goiás|Maranhão|Mato Grosso|Mato Grosso do Sul|Minas Gerais|Pará|Paraíba|Paraná|Pernambuco|Piauí|Rio de Janeiro|Rio Grande do Norte|Rio Grande do Sul|Rondônia|Roraima|Santa Catarina|São Paulo|Sergipe|Tocantins|';
+  function saveRf() { lsSet('cx_rf', { f: rFilter, uf: rUf, c: rCat }); }
+  function favs() { return lsGet('cx_favs', []); }
+  function isFav(st) { var f = favs(), i; for (i = 0; i < f.length; i++) if (f[i][2] === st[2]) return true; return false; }
+  function toggleFav(st) {
+    var f = favs(), i, found = -1;
+    for (i = 0; i < f.length; i++) if (f[i][2] === st[2]) found = i;
+    if (found >= 0) f.splice(found, 1); else f.push(st);
+    lsSet('cx_favs', f); renderFavs();
+  }
+  function loadRadios() {
+    xhrJSON('../radios.json', 30000, function (j, err) {
+      if (!j || !j.r) { diag('cat', 'Catálogo de rádios: ' + (err || 'indisponível') + '.'); $('rList').innerHTML = '<div class="msg">Não foi possível carregar o catálogo (' + esc(err) + '). As favoritas continuam funcionando.</div>'; return; }
+      netOk();
+      radios = j.r; rIdx = [];
+      var ufs = {}, i, k, sel = $('rUf'), lst = [];
+      for (i = 0; i < radios.length; i++) {
+        rIdx.push(norm(radios[i][1] + ' ' + radios[i][5] + ' ' + (radios[i][6] || '') + ' ' + radios[i][4]));
+        if (radios[i][5] && UF27.indexOf('|' + radios[i][5] + '|') >= 0) ufs[radios[i][5]] = 1;
+      }
+      for (k in ufs) if (k !== 'Rio Grande do Sul') lst.push(k);
+      lst.sort();
+      var oh = '<option value="">Estado…</option>';
+      for (i = 0; i < lst.length; i++) oh += '<option value="' + esc(lst[i]) + '">' + esc(lst[i]) + '</option>';
+      sel.innerHTML = oh; sel.value = rUf; paintChips();
+      var u = new Date(j.updated * 1000);
+      diag('cat', 'Catálogo: ' + radios.length + ' rádios, atualizado em ' + u.getDate() + '/' + (u.getMonth() + 1) + '.');
+      if (cur === 'radio') renderRadios();
+    });
+  }
+  function rowHtml(st, i) {
+    return '<div class="row' + (now && now.type === 'radio' && now.st[2] === st[2] ? ' playing' : '') + '" data-i="' + i + '" data-id="' + esc(st[0] + '|' + st[2]) + '">' +
+      '<div class="ri" data-logo="' + esc(st[3]) + '">' + esc(initials(st[1]).toUpperCase()) + '</div>' +
+      '<div class="rt">' + esc(st[1]) + '</div><div class="rs">' + esc([st[6] || st[5], st[4], st[8] ? st[8] + ' kbps' : ''].filter(Boolean).join(' · ')) + '</div>' +
+      '<button class="rf' + (isFav(st) ? ' on' : '') + '" data-fav="' + i + '">★</button></div>';
+  }
+  var rView = [];
+  // região, estado e estilo: filtros simples sobre o catálogo que já está no aparelho
+  function passa(st) {
+    if (rFilter === 'zs' && !(st[6] && st[5] === 'Rio Grande do Sul')) return false;
+    if (rFilter === 'rs' && st[5] !== 'Rio Grande do Sul') return false;
+    if (rFilter === 'uf' && st[5] !== rUf) return false;
+    if (rCat) {
+      var c = st[10] || '';
+      if (rCat === 'out' ? c !== '' : (',' + c + ',').indexOf(',' + rCat + ',') < 0) return false;
+    }
+    return true;
+  }
+  function addForm() {
+    if (!rAdd) return '<div class="row" id="rAddBtn"><div class="ri">＋</div><div class="rt">Adicionar rádio pelo endereço</div><div class="rs">Para rádios que não estão na lista</div></div>';
+    return '<div class="addf"><input id="raN" placeholder="Nome da rádio" autocomplete="off">' +
+      '<input id="raU" placeholder="Endereço da transmissão (http://… ou https://…)" autocomplete="off" autocorrect="off" autocapitalize="off">' +
+      '<button id="raOk">Salvar e tocar</button><button id="raNo" style="background:#444">Cancelar</button>' +
+      '<div class="small" id="raMsg">O endereço costuma aparecer no site da rádio, no player "ouça ao vivo".</div></div>';
+  }
+  function renderRadios() {
+    var q = norm($('rq').value).replace(/^\s+|\s+$/g, ''), toks = q ? q.split(/\s+/) : [], out = [], i, t, ok;
+    if (rFilter === 'fav') out = favs();
+    else if (radios) {
+      for (i = 0; i < radios.length && out.length < 600; i++) {
+        if (!passa(radios[i])) continue;
+        ok = true;
+        for (t = 0; t < toks.length; t++) if (rIdx[i].indexOf(toks[t]) < 0) { ok = false; break; }
+        if (ok) out.push(radios[i]);
+      }
+      if (q) out.sort(function (a, b) { var an = norm(a[1]).indexOf(q) === 0 ? 1 : 0, bn = norm(b[1]).indexOf(q) === 0 ? 1 : 0; return bn - an || b[9] - a[9]; });
+    }
+    if (rFilter === 'fav' && toks.length) out = out.filter(function (s) { var n = norm(s[1] + ' ' + s[5] + ' ' + s[4]); for (var k = 0; k < toks.length; k++) if (n.indexOf(toks[k]) < 0) return false; return true; });
+    rView = out;
+    var html = rFilter === 'fav' ? addForm() : '';
+    for (i = 0; i < out.length && i < rShown; i++) html += rowHtml(out[i], i);
+    if (!out.length) html += '<div class="msg">' + (rFilter === 'fav' ? 'Nenhuma favorita ainda. Toque na ★ de uma rádio para adicionar.' : (radios ? 'Nenhuma rádio com esse filtro.' + (rCat ? ' Tente "Todos os estilos".' : '') : 'Carregando catálogo…')) + '</div>';
+    if (out.length > rShown) html += '<button class="more" id="rMore">Mostrar mais (' + (out.length - rShown) + ')</button>';
+    $('rList').innerHTML = html;
+    lazyLogos($('rList'));
+    var m = $('rMore'); if (m) on(m, 'click', function () { rShown += 60; renderRadios(); });
+    var ab = $('rAddBtn'); if (ab) on(ab, 'click', function () { rAdd = true; renderRadios(); try { $('raN').focus(); } catch (e) {} });
+    var no = $('raNo'); if (no) on(no, 'click', function () { rAdd = false; renderRadios(); });
+    var okb = $('raOk'); if (okb) on(okb, 'click', function () {
+      var n = $('raN').value.replace(/^\s+|\s+$/g, ''), u = $('raU').value.replace(/^\s+|\s+$/g, '');
+      if (!/^https?:\/\/\S+$/.test(u)) { $('raMsg').textContent = 'O endereço precisa começar com http:// ou https://'; return; }
+      var st = ['meu' + new Date().getTime(), n || 'Minha rádio', u, '', 'adicionada por você', '', '', '', 0, 0, ''];
+      var f = favs(); f.unshift(st); lsSet('cx_favs', f); renderFavs();
+      rAdd = false; renderRadios(); playRadio(st);
+    });
+  }
+  function paintChips() {
+    each(qa('#rReg .chip'), function (x) {
+      var on1 = x.id === 'rUf' ? rFilter === 'uf' : x.getAttribute('data-f') === rFilter;
+      x.className = 'chip' + (on1 ? ' on' : '');
+    });
+    each(qa('#rCat .chip'), function (x) { x.className = 'chip' + (x.getAttribute('data-c') === rCat ? ' on' : ''); });
+    $('rCat').style.visibility = rFilter === 'fav' ? 'hidden' : 'visible';
+  }
+  function lazyLogos(box) {
+    each(qa('[data-logo]', box), function (el) { var u = el.getAttribute('data-logo'); if (u) artHtml(el, u, el.textContent); });
+  }
+  /* ---------- TV: canais gratuitos 24h (lista do robô, só carrega quando a aba abre) ----------
+     O vídeo só existe enquanto está aberto; ao fechar, é removido e libera a memória. */
+  var OLDIOS = /(iPad|iPhone|iPod).* OS [5-9]_/.test(navigator.userAgent), tvOk = 0;
+  var tv = null, tvCats = [], tvCat = '', tvView = [], tvShown = 60, tvEl = null, tvHide = null, tvHttp = false;
+  function tvFavs() { return lsGet('cx_tvfav', []); }
+  function renderTv() {
+    if (!tv) {
+      $('tList').innerHTML = '<div class="msg">Carregando canais…</div>';
+      xhrJSON(['../tv.json?t=' + Math.floor(new Date().getTime() / 3600000)], 30000, function (j) {
+        tv = j && j.c ? j.c : []; tvCats = (j && j.cats) || [];
+        var h = (OLDIOS ? '<span class="chip" data-c="ok">Funcionam aqui</span>' : '') + '<span class="chip" data-c="">Todos</span><span class="chip" data-c="fav">★</span>', i;
+        if (OLDIOS) {
+          var bons = [], resto = [];
+          for (i = 0; i < tv.length; i++) (tv[i][4] ? bons : resto).push(tv[i]);
+          tv = bons.concat(resto); tvOk = bons.length;
+          if (!tvCat) tvCat = bons.length ? 'ok' : '';
+        }
+        for (i = 0; i < tvCats.length; i++) h += '<span class="chip" data-c="' + tvCats[i][0] + '">' + esc(tvCats[i][1]) + '</span>';
+        $('tCat').innerHTML = h; paintTv();
+        if (cur === 'tv') renderTv();
+      });
+      return;
+    }
+    var q = norm($('tq').value.replace(/^\s+|\s+$/g, '')), fav = tvFavs(), out = [], i, c, html = '', lab = {};
+    for (i = 0; i < tvCats.length; i++) lab[tvCats[i][0]] = tvCats[i][1];
+    for (i = 0; i < tv.length; i++) {
+      c = tv[i];
+      if (tvCat === 'fav' ? fav.indexOf(c[1]) < 0 : tvCat === 'ok' ? !c[4] : (tvCat && c[3] !== tvCat)) continue;
+      if (q && norm(c[0]).indexOf(q) < 0) continue;
+      out.push(c);
+    }
+    tvView = out;
+    for (i = 0; i < out.length && i < tvShown; i++) {
+      c = out[i];
+      var ruim = OLDIOS && !c[4];
+      html += '<div class="row' + (ruim ? ' dim' : '') + '" data-t="' + i + '"><div class="ri" data-logo="' + esc(c[2]) + '">' + esc(initials(c[0]).toUpperCase()) + '</div>' +
+        '<div class="rt">' + esc(c[0]) + '</div><div class="rs">' + esc((lab[c[3]] || '') + (ruim ? ' · pode não abrir neste aparelho' : '')) + '</div>' +
+        '<button class="rf' + (fav.indexOf(c[1]) >= 0 ? ' on' : '') + '" data-tf="' + i + '">★</button></div>';
+    }
+    if (OLDIOS && tv.length && !tvOk && !q) html = '<div class="msg">Este iPad é antigo demais para a maioria dos canais. Eles funcionam em iPads e celulares mais novos; você ainda pode tentar abaixo.</div>' + html;
+    if (!out.length) html = '<div class="msg">' + (tv.length ? (tvCat === 'ok' ? 'Nenhum canal compatível com este iPad no momento.' : tvCat === 'fav' ? 'Toque na ★ de um canal para guardar aqui.' : 'Nenhum canal encontrado.') : 'Não foi possível carregar os canais agora.') + '</div>';
+    if (out.length > tvShown) html += '<button class="more" id="tMore">Mostrar mais (' + (out.length - tvShown) + ')</button>';
+    $('tList').innerHTML = html; lazyLogos($('tList'));
+    var m = $('tMore'); if (m) on(m, 'click', function () { tvShown += 60; renderTv(); });
+  }
+  function paintTv() { each(qa('#tCat .chip'), function (x) { x.className = 'chip' + (x.getAttribute('data-c') === tvCat ? ' on' : ''); }); }
+  on($('tCat'), 'click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c != null) { tvCat = c; tvShown = 60; paintTv(); renderTv(); } });
+  var tqT = null;
+  on($('tq'), 'input', function () { clearTimeout(tqT); tvShown = 60; tqT = setTimeout(renderTv, 250); });
+  on($('tq'), 'keydown', function (e) { if (e.keyCode === 13) this.blur(); });
+  on($('tList'), 'click', function (e) {
+    var t = e.target, f = t.getAttribute && t.getAttribute('data-tf');
+    if (f != null) {
+      var u = tvView[+f][1], fv = tvFavs(), k = fv.indexOf(u);
+      if (k >= 0) fv.splice(k, 1); else fv.unshift(u);
+      lsSet('cx_tvfav', fv.slice(0, 60)); renderTv(); return;
+    }
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-t') != null)) t = t.parentNode;
+    if (t && t !== this) tvOpen(tvView[+t.getAttribute('data-t')]);
+  });
+  function tvBar() { $('tvBar').className = ''; clearTimeout(tvHide); tvHide = setTimeout(function () { $('tvBar').className = 'hide'; }, 4000); }
+  // um único vídeo: em tela cheia ou encolhido sobre o cartão "Tocando agora" (só muda tamanho, não recarrega)
+  var tvMiniOn = false;
+  function tvFull() {
+    if (!tvEl) return;
+    tvMiniOn = false; tvEl.className = ''; tvEl.style.cssText = ''; tvEl.style.visibility = 'visible'; tvEl.controls = true;
+    $('tvX').style.display = 'none'; $('tvP').style.display = 'block'; tvBar();
+  }
+  function tvMini() {
+    if (!tvEl) return;
+    tvMiniOn = true; tvEl.controls = false; tvEl.className = 'mini';
+    $('tvP').style.display = 'none'; placeMini();
+  }
+  function placeMini() {
+    if (!tvEl || !tvMiniOn) return;
+    var r = $('np').getBoundingClientRect(), ok = cur === 'home' && r.width > 60 && r.height > 60;
+    tvEl.style.visibility = ok ? 'visible' : 'hidden'; $('tvX').style.display = ok ? 'block' : 'none';
+    if (!ok) return;
+    tvEl.style.left = (r.left + 10) + 'px'; tvEl.style.top = (r.top + 34) + 'px';
+    tvEl.style.width = (r.width - 20) + 'px'; tvEl.style.height = (r.height - 44) + 'px';
+    $('tvX').style.left = (r.right - 40) + 'px'; $('tvX').style.top = (r.top + 2) + 'px';
+  }
+  on(window, 'resize', function () { setTimeout(placeMini, 120); });
+  function tvOpen(c) {
+    if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
+    tvClose();
+    tvHttp = false;
+    $('tvName').textContent = c[0]; $('tvMsg').textContent = 'Carregando…';
+    var v = document.createElement('video'), src = OLDIOS && c[5] ? c[5] : c[1];
+    v.id = 'tvV';
+    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.autoplay = true;
+    on(v, 'playing', function () { $('tvMsg').textContent = ''; });
+    on(v, 'error', function () {
+      if (!tvHttp && /^https:/.test(src)) { tvHttp = true; v.src = src.replace(/^https:/, 'http:'); v.play(); return; }
+      var ec = v.error ? v.error.code : 0, why = { 1: 'cancelado', 2: 'rede/servidor', 3: 'formato de vídeo', 4: 'endereço ou formato não aceito' }[ec] || 'desconhecido';
+      $('tvMsg').textContent = 'Este canal não abriu (' + why + ', código ' + ec + '). Tente outro.';
+      diag('tv', 'TV: ' + c[0] + ' não abriu — código ' + ec + ' (' + why + ').');
+      if (tvMiniOn) tvClose();
+    });
+    on(v, 'click', function () { if (tvMiniOn) { show('tv'); tvFull(); } else tvBar(); });
+    on(v, 'touchstart', function () { if (!tvMiniOn) tvBar(); });
+    document.body.appendChild(v);
+    tvEl = v; tvFull();
+    v.src = src; v.play();
+    setTimeout(function () { if (tvEl === v && $('tvMsg').textContent === 'Carregando…') $('tvMsg').textContent = 'Este canal não respondeu (tempo esgotado). Tente outro.'; }, 25000);
+    diag('tv', 'TV: abrindo ' + c[0] + '.');
+  }
+  function tvClose() {
+    clearTimeout(tvHide); tvMiniOn = false;
+    if (tvEl) { try { tvEl.pause(); tvEl.removeAttribute('src'); tvEl.load(); } catch (e) {} if (tvEl.parentNode) tvEl.parentNode.removeChild(tvEl); tvEl = null; }
+    $('tvP').style.display = 'none'; $('tvX').style.display = 'none';
+  }
+  on($('tvMin'), 'click', function () { tvMini(); show('home'); });
+  on($('tvX'), 'click', tvClose);
+  on($('tvClose'), 'click', tvClose);
+  var rqT = null;
+  on($('rq'), 'input', function () { clearTimeout(rqT); rShown = 60; rqT = setTimeout(renderRadios, 250); });
+  on($('rq'), 'keydown', function (e) { if (e.keyCode === 13) { this.blur(); renderRadios(); } });
+  each(qa('#rReg span.chip'), function (c) {
+    on(c, 'click', function () { rFilter = c.getAttribute('data-f'); rShown = 60; rAdd = false; saveRf(); paintChips(); renderRadios(); });
+  });
+  each(qa('#rCat .chip'), function (c) {
+    on(c, 'click', function () { rCat = c.getAttribute('data-c'); rShown = 60; saveRf(); paintChips(); renderRadios(); });
+  });
+  on($('rUf'), 'change', function () {
+    rUf = this.value; rFilter = rUf ? 'uf' : 'all'; rShown = 60; saveRf(); paintChips(); renderRadios();
+  });
+  paintChips();
+  on($('rList'), 'click', function (e) {
+    var t = e.target, f = t.getAttribute && t.getAttribute('data-fav');
+    if (f != null) { toggleFav(rView[+f]); t.className = 'rf' + (isFav(rView[+f]) ? ' on' : ''); return; }
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-i') != null)) t = t.parentNode;
+    if (t && t !== this) playRadio(rView[+t.getAttribute('data-i')]);
+  });
+  function renderFavs() {
+    var f = favs(), html = '', i;
+    for (i = 0; i < f.length && i < 4; i++)
+      html += '<div class="fav" data-k="' + i + '"><div class="fi" data-logo="' + esc(f[i][3]) + '">' + esc(initials(f[i][1]).toUpperCase()) + '</div><div class="fn">' + esc(f[i][1]) + '</div></div>';
+    if (!f.length) html = '<div class="small">Toque no botão vermelho (rádios), busque e marque a ★ para elas aparecerem aqui.</div>';
+    $('favGrid').innerHTML = html; lazyLogos($('favGrid'));
+  }
+  on($('favGrid'), 'click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-k') != null)) t = t.parentNode;
+    if (t && t !== this) playRadio(favs()[+t.getAttribute('data-k')]);
+  });
+
+  /* ---------- Podcasts (catálogo da Apple via JSONP) ---------- */
+  var podView = null, podRes = [], epRes = [];
+  function subs() { return lsGet('cx_subs', []); }
+  function isSub(id) { var s = subs(), i; for (i = 0; i < s.length; i++) if (s[i].id === id) return true; return false; }
+  function podRow(p, i, kind) {
+    return '<div class="row" data-' + kind + '="' + i + '"><div class="ri" data-logo="' + esc(p.art) + '">🎙</div>' +
+      '<div class="rt">' + esc(p.name) + '</div><div class="rs">' + esc(p.artist || '') + '</div></div>';
+  }
+  function setPodHead(title, back, sub) {
+    $('pTitle').textContent = title;
+    $('pq').style.display = back ? 'none' : '';
+    $('pBack').style.display = back ? '' : 'none';
+    $('pSub').style.display = sub ? '' : 'none';
+  }
+  function renderSubs() {
+    podView = null; setPodHead('Podcasts', false, false);
+    var s = subs(), html = '', i;
+    podRes = s;
+    if (s.length) { html = '<div class="ctitle" style="margin-top:6px">Meus podcasts</div>'; for (i = 0; i < s.length; i++) html += podRow(s[i], i, 'p'); }
+    else html = '<div class="msg">Busque um podcast pelo nome e toque em ＋ Assinar para ele ficar aqui.</div>';
+    $('pList').innerHTML = html; lazyLogos($('pList'));
+  }
+  function searchPods() {
+    var q = $('pq').value.replace(/^\s+|\s+$/g, '');
+    if (!q) { renderSubs(); return; }
+    $('pList').innerHTML = '<div class="msg">Buscando…</div>';
+    jsonp('https://itunes.apple.com/search?media=podcast&entity=podcast&country=BR&limit=30&term=' + encodeURIComponent(q), 15000, function (j, err) {
+      if (!j || !j.results) { $('pList').innerHTML = '<div class="msg">Não foi possível buscar (' + esc(err) + ').</div>'; diag('pod', 'Podcasts: ' + err + '.'); return; }
+      netOk(); diag('pod', 'Podcasts: busca funcionando.');
+      podRes = [];
+      for (var i = 0; i < j.results.length; i++) {
+        var r = j.results[i];
+        if (r.collectionId) podRes.push({ id: r.collectionId, name: r.collectionName, artist: r.artistName, art: r.artworkUrl100 || r.artworkUrl60 });
+      }
+      var html = '', k;
+      for (k = 0; k < podRes.length; k++) html += podRow(podRes[k], k, 'p');
+      $('pList').innerHTML = html || '<div class="msg">Nenhum podcast encontrado.</div>'; lazyLogos($('pList'));
+    });
+  }
+  function fmtDur(ms) { if (!ms) return ''; var m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; }
+  function fmtDate(s) { var p = String(s || '').split('T')[0].split('-'); return p.length === 3 ? +p[2] + '/' + +p[1] + '/' + p[0] : ''; }
+  function openPod(p) {
+    podView = p; setPodHead(p.name, true, true);
+    $('pSub').textContent = isSub(p.id) ? '✓ Assinado' : '＋ Assinar';
+    $('pList').innerHTML = '<div class="msg">Carregando episódios…</div>';
+    jsonp('https://itunes.apple.com/lookup?id=' + p.id + '&entity=podcastEpisode&country=BR&limit=60', 20000, function (j, err) {
+      if (podView !== p) return;
+      if (!j || !j.results) { $('pList').innerHTML = '<div class="msg">Não foi possível carregar os episódios (' + esc(err) + ').</div>'; return; }
+      epRes = [];
+      for (var i = 0; i < j.results.length; i++) {
+        var r = j.results[i];
+        if (r.wrapperType === 'podcastEpisode' && r.episodeUrl)
+          epRes.push({ id: String(r.trackId), name: r.trackName, url: r.episodeUrl, date: r.releaseDate, dur: (r.trackTimeMillis || 0) / 1000,
+            durTxt: fmtDur(r.trackTimeMillis), pod: p.name, art: r.artworkUrl160 || p.art });
+      }
+      epRes.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      renderEps();
+    });
+  }
+  function renderEps() {
+    var pp = lsGet('cx_ppos', {}), html = '', i, e, pct;
+    for (i = 0; i < epRes.length; i++) {
+      e = epRes[i]; pct = pp[e.id] === -1 ? 100 : (pp[e.id] && e.dur ? Math.min(100, pp[e.id] / e.dur * 100) : 0);
+      html += '<div class="row' + (now && now.type === 'pod' && now.ep.id === e.id ? ' playing' : '') + '" data-e="' + i + '"><div class="ri">' + (pct >= 100 ? '✓' : '▶') + '</div>' +
+        '<div class="rt">' + esc(e.name) + '</div><div class="rs">' + esc([fmtDate(e.date), e.durTxt, pct > 0 && pct < 100 ? 'parou em ' + Math.round(pct) + '%' : ''].filter(Boolean).join(' · ')) + '</div>' +
+        (pct > 0 && pct < 100 ? '<div class="prog"><div style="width:' + pct + '%"></div></div>' : '') + '</div>';
+    }
+    $('pList').innerHTML = html || '<div class="msg">Nenhum episódio disponível.</div>';
+  }
+  var pqT = null;
+  on($('pq'), 'input', function () { clearTimeout(pqT); pqT = setTimeout(searchPods, 600); });
+  on($('pq'), 'keydown', function (e) { if (e.keyCode === 13) { this.blur(); searchPods(); } });
+  on($('pBack'), 'click', function () { $('pq').value = ''; renderSubs(); });
+  on($('pSub'), 'click', function () {
+    if (!podView) return;
+    var s = subs(), i, f = -1;
+    for (i = 0; i < s.length; i++) if (s[i].id === podView.id) f = i;
+    if (f >= 0) s.splice(f, 1); else s.push(podView);
+    lsSet('cx_subs', s); $('pSub').textContent = f >= 0 ? '＋ Assinar' : '✓ Assinado';
+  });
+  on($('pList'), 'click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && (t.getAttribute('data-p') != null || t.getAttribute('data-e') != null))) t = t.parentNode;
+    if (!t || t === this) return;
+    if (t.getAttribute('data-p') != null) openPod(podRes[+t.getAttribute('data-p')]);
+    else { playEp(epRes[+t.getAttribute('data-e')]); renderEps(); }
+  });
+
+  /* ---------- Tempo (mesmo arquivo do porta-retrato) ---------- */
+  var WMO = { 0: '☀️', 1: '🌤', 2: '⛅', 3: '☁️', 45: '🌫', 48: '🌫', 51: '🌦', 53: '🌦', 55: '🌦', 61: '🌧', 63: '🌧', 65: '🌧', 80: '🌦', 81: '🌧', 82: '⛈', 95: '⛈', 96: '⛈', 99: '⛈' };
+  var WTX = { 0: 'Céu limpo', 1: 'Poucas nuvens', 2: 'Parcialmente nublado', 3: 'Nublado', 45: 'Neblina', 48: 'Neblina', 51: 'Garoa', 53: 'Garoa', 55: 'Garoa forte', 61: 'Chuva fraca', 63: 'Chuva', 65: 'Chuva forte', 80: 'Pancadas', 81: 'Pancadas', 82: 'Pancadas fortes', 95: 'Trovoadas', 96: 'Trovoadas', 99: 'Trovoadas' };
+  // Tempo: perto de Pelotas usa o arquivo do robô (com alertas do INMET);
+  // longe dali, e com o serviço configurado, pede a previsão da posição atual ao serviço.
+  var ROBO = [-31.7654, -52.3376], wxTimer = null, wxFar = false;
+  function svcReady() { return !!(proxyUrl() && S.key); }
+  var wxChk = 0;
+  function loadWx() {
+    clearTimeout(wxTimer); wxChk = new Date().getTime();
+    wxFar = !!(pos && hav(pos, ROBO) > 60000);
+    if (wxFar && svcReady()) {
+      jsonp(svc('a=wx&lat=' + pos[0].toFixed(3) + '&lon=' + pos[1].toFixed(3)), 30000, function (j, err) {
+        if (j && j.current) { wxTimer = setTimeout(loadWx, 15 * 60000); renderWxData(j, 'serviço, pela sua posição'); }
+        else { diag('wx', 'Tempo pelo serviço falhou (' + svcErr(j, err) + '); tentando direto.'); loadWxDirect(); }
+      });
+    } else if (wxFar) loadWxDirect();
+    else loadWxFile();
+  }
+  // Sem serviço e longe de Pelotas: aparelhos novos buscam direto (o iOS 9 não aceita esses servidores e cai em Pelotas)
+  function loadWxDirect() {
+    var la = pos[0].toFixed(2), lo = pos[1].toFixed(2);
+    xhrJSON('https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo +
+      '&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,precipitation,weather_code,wind_gusts_10m&forecast_hours=36' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=5', 15000, function (j) {
+      if (!j || !j.current) { diag('wx', 'Tempo direto não disponível neste aparelho; usando Pelotas.'); loadWxFile(); return; }
+      var w = { city: lsGet('cx_wxcity_' + la + lo, '') || 'Sua região', updated: Math.floor(new Date().getTime() / 1000), current: j.current, hourly: j.hourly, daily: j.daily };
+      wxTimer = setTimeout(loadWx, 15 * 60000);
+      renderWxData(w, 'direto, pela sua posição');
+      if (w.city === 'Sua região') xhrJSON('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=pt&latitude=' + la + '&longitude=' + lo, 10000, function (g) {
+        var c = g && (g.city || g.locality);
+        if (c) { lsSet('cx_wxcity_' + la + lo, c); w.city = c; renderWxData(w, 'direto, pela sua posição'); }
+      });
+    });
+  }
+  function loadWxFile() {
+    xhrJSON('/PortaRetratoIpadmini/weather.json?t=' + new Date().getTime(), 15000, function (j, err) {
+      wxTimer = setTimeout(loadWx, (j ? 15 : 3) * 60000);
+      if (!j || !j.current) { diag('wx', 'Tempo: ' + err + '.'); if (!$('wxT').textContent) $('wxD').textContent = 'Tempo indisponível'; return; }
+      // arquivo com mais de 1 h (o GitHub às vezes atrasa o robô): busca a previsão pelo serviço e mantém os alertas do INMET
+      if (j.updated && new Date().getTime() - j.updated * 1000 > 3600000 && svcReady()) {
+        var f = j;
+        jsonp(svc('a=wx&lat=' + ROBO[0] + '&lon=' + ROBO[1]), 30000, function (k) {
+          if (k && k.current) { k.alerts = f.alerts; k.city = f.city || k.city; renderWxData(k, 'serviço (robô atrasado)'); }
+          else renderWxData(f, 'robô do GitHub (atrasado)');
+        });
+        return;
+      }
+      renderWxData(j, wxFar ? 'Pelotas — configure o serviço para ver a sua cidade' : 'robô do GitHub');
+    });
+  }
+  function renderWxData(j, src) {
+      netOk();
+      var c = j.current, code = c.weather_code, d = j.daily || {}, mx = d.temperature_2m_max ? d.temperature_2m_max[0] : null, mn = d.temperature_2m_min ? d.temperature_2m_min[0] : null;
+      $('wxI').textContent = code <= 1 && !c.is_day ? '🌙' : (WMO[code] || '🌡');
+      $('wxT').textContent = Math.round(c.temperature_2m) + '°';
+      $('wxD').innerHTML = esc(WTX[code] || '') + '<br>' + esc(j.city || '') + (mx != null ? ' · ' + Math.round(mx) + '°/' + Math.round(mn) + '°' : '');
+      var a = '', nowS = new Date().getTime() / 1000, i;
+      if (j.alerts) for (i = 0; i < j.alerts.length; i++) if (!j.alerts[i].fim || j.alerts[i].fim > nowS) { a = '⚠️ ' + j.alerts[i].evento + ' · ' + j.alerts[i].severidade; break; }
+      if (!a && j.hourly && j.hourly.time) {
+        var h = new Date().getHours(), k;
+        for (k = 0; k < Math.min(8, j.hourly.time.length); k++) {
+          var pr = j.hourly.precipitation_probability ? j.hourly.precipitation_probability[k] : null, mm = j.hourly.precipitation ? j.hourly.precipitation[k] : 0;
+          var hh = parseInt(String(j.hourly.time[k]).split('T')[1], 10);
+          if ((pr != null && pr >= 50) || mm >= 0.5) { a = '🌧 Chuva prevista ' + (hh === h ? 'agora' : 'às ' + hh + 'h'); break; }
+        }
+      }
+      $('wxA').textContent = a || 'Sem alertas de tempo para a região';
+      $('wxA').className = a ? '' : 'calm';
+      wxAt = j.updated ? j.updated * 1000 : new Date().getTime(); wxAge();
+      var ua = new Date(wxAt);
+      diag('wx', 'Tempo: ok — ' + (j.city || '') + ' (' + src + '), previsão das ' + pad(ua.getHours()) + ':' + pad(ua.getMinutes()) + '.');
+  }
+  // linha discreta: hora da previsão; laranja se passar de 2 h sem atualizar
+  var wxAt = 0, wxTap = 0;
+  on($('wxBox'), 'click', function () {
+    var t = new Date().getTime(); if (t - wxTap < 30000) return; wxTap = t;
+    $('wxU').className = ''; $('wxU').textContent = 'atualizando…'; loadWx(); setTimeout(wxAge, 30000);
+  });
+  var gpsNeg = false;
+  function wxAge() {
+    if (gpsNeg && !pos) { $('wxU').className = ''; $('wxU').textContent = 'permita a localização para ver o tempo da sua cidade'; return; }
+    if (!wxAt) return;
+    var u = new Date(wxAt), old = new Date().getTime() - wxAt > 2 * 3600000, el = $('wxU');
+    el.textContent = (old ? 'sem atualizar desde ' : 'atualizado às ') + pad(u.getHours()) + ':' + pad(u.getMinutes());
+    el.className = old ? 'old' : '';
+  }
+  setInterval(wxAge, 60000);
+
+
+  /* ---------- Notícias (RSS via serviço do Google; só texto, sem abrir matérias) ---------- */
+  // Fontes testadas em 29/11/2026: todas responderam com notícias do dia.
+  var FEEDS = [
+    ['Geral', 'g1', 'g1', 'https://g1.globo.com/rss/g1/'],
+    ['Geral', 'folha', 'Folha', 'https://feeds.folha.uol.com.br/emcimadahora/rss091.xml'],
+    ['Geral', 'cnn', 'CNN Brasil', 'https://www.cnnbrasil.com.br/feed/'],
+    ['Geral', 'bbc', 'BBC Brasil', 'https://feeds.bbci.co.uk/portuguese/rss.xml'],
+    ['Geral', 'agbr', 'Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml'],
+    ['Geral', 'poder', 'Poder360', 'https://www.poder360.com.br/feed/'],
+    ['Geral', 'nexo', 'Nexo', 'https://www.nexojornal.com.br/rss.xml'],
+    ['Rio Grande do Sul', 'g1rs', 'g1 RS', 'https://g1.globo.com/rss/g1/rs/rio-grande-do-sul/'],
+    ['Rio Grande do Sul', 'sul21', 'Sul21', 'https://sul21.com.br/feed/'],
+    ['Esporte', 'ge', 'ge', 'https://ge.globo.com/rss/ge/'],
+    ['Esporte', 'gers', 'ge RS (Grêmio, Inter…)', 'https://ge.globo.com/rss/ge/rs/'],
+    ['Economia', 'info', 'InfoMoney', 'https://www.infomoney.com.br/feed/'],
+    ['Economia', 'g1eco', 'g1 Economia', 'https://g1.globo.com/rss/g1/economia/'],
+    ['Economia', 'agro', 'g1 Agronegócios', 'https://g1.globo.com/rss/g1/economia/agronegocios/'],
+    ['Tecnologia', 'tecno', 'Tecnoblog', 'https://tecnoblog.net/feed/'],
+    ['Tecnologia', 'olhar', 'Olhar Digital', 'https://olhardigital.com.br/feed/'],
+    ['Tecnologia', 'ctech', 'Canaltech', 'https://canaltech.com.br/rss/'],
+    ['Tecnologia', 'g1tec', 'g1 Tecnologia', 'https://g1.globo.com/rss/g1/tecnologia/'],
+    ['Cultura', 'pop', 'g1 Pop & Arte', 'https://g1.globo.com/rss/g1/pop-arte/']
+  ];
+  if (S.news == null) S.news = true;
+  if (!S.feeds) S.feeds = ['g1', 'g1rs', 'folha', 'bbc', 'gers'];
+  if (!S.feedsX) S.feedsX = [];
+  var news = [], newsAt = 0, newsTimer = null;
+  function feedUrls() {
+    var u = [], i;
+    for (i = 0; i < FEEDS.length; i++) if (S.feeds.indexOf(FEEDS[i][1]) >= 0) u.push(FEEDS[i][3]);
+    for (i = 0; i < S.feedsX.length; i++) u.push(S.feedsX[i].u);
+    return u.slice(0, 12);
+  }
+  function ago(ms) {
+    var m = Math.round((new Date().getTime() - ms) / 60000);
+    if (!ms || m < 0) return '';
+    if (m < 1) return 'agora';
+    if (m < 60) return 'há ' + m + ' min';
+    var h = Math.floor(m / 60);
+    return h < 24 ? 'há ' + h + ' h' : 'há ' + Math.floor(h / 24) + ' d';
+  }
+  function shortSrc(s) { return String(s || '').replace(/\s*[-|>].*$/, '').replace(/^Feed .*$/, 'Agência Brasil').slice(0, 22); }
+  function renderNews() {
+    var box = $('newsList');
+    if (!news.length) return;
+    var html = '', i, n = Math.min(news.length, 14);
+    for (i = 0; i < n; i++)
+      html += '<div class="nw" data-n="' + i + '"><div class="nwT">' + esc(news[i].t) + '</div><div class="nwM">' + esc(shortSrc(news[i].s)) +
+        (news[i].d ? ' · ' + ago(news[i].d) : '') + '</div>' + (news[i].r ? '<div class="nwR">' + esc(String(news[i].r).replace(/<[^>]*>?/g, ' ').replace(/\s+/g, ' ')) + '</div>' : '') + '</div>';
+    box.innerHTML = html;
+    $('newsAge').textContent = newsAt ? ago(newsAt).replace('agora', 'atualizado agora') : '';
+  }
+  function loadNews() {
+    clearTimeout(newsTimer);
+    $('newsCard').style.visibility = S.news ? 'visible' : 'hidden';
+    var urls = feedUrls();
+    if (!S.news) return;
+    if (!urls.length) { news = []; $('newsList').innerHTML = '<div class="small">Escolha as fontes em Ajustes → Notícias.</div>'; return; }
+    if (!svcReady()) { $('newsList').innerHTML = '<a class="help" id="nHelp">' + HELP_TXT + '</a>'; on($('nHelp'), 'click', openSetup); return; }
+    var q = '', i;
+    for (i = 0; i < urls.length; i++) q += '&u=' + encodeURIComponent(urls[i]);
+    jsonp(svc('a=rss&n=30' + q), 40000, function (j, err) {
+      newsTimer = setTimeout(loadNews, (j && j.items ? 20 : 5) * 60000);
+      if (!j || !j.items) {
+        var se = svcErr(j, err); diag('news', 'Notícias: ' + (se || 'falhou') + '.');
+        if (/chave de acesso/.test(se)) { $('newsList').innerHTML = '<a class="help" id="nHelp">' + HELP_TXT + '</a>'; on($('nHelp'), 'click', openSetup); }
+        else if (!news.length) $('newsList').innerHTML = '<div class="small">Notícias indisponíveis no momento.</div>';
+        return;
+      }
+      netOk();
+      var seen = {}, out = [], k, key;
+      for (k = 0; k < j.items.length; k++) { key = norm(j.items[k].t).slice(0, 60); if (!seen[key]) { seen[key] = 1; out.push(j.items[k]); } }
+      news = out; newsAt = new Date().getTime();
+      renderNews();
+      diag('news', 'Notícias: ' + out.length + ' manchetes de ' + urls.length + ' fonte(s)' + (j.errors && j.errors.length ? ', ' + j.errors.length + ' com erro' : '') + '.');
+    });
+  }
+  on($('newsList'), 'click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !(t.getAttribute && t.getAttribute('data-n') != null)) t = t.parentNode;
+    if (t && t !== this) t.className = /open/.test(t.className) ? 'nw' : 'nw open';
+  });
+  setInterval(function () { if (news.length && cur === 'home' && !S.max) renderNews(); }, 60000);
+
+  // Ajustes das notícias
+  function renderFeedSettings() {
+    var html = '', g = '', i;
+    for (i = 0; i < FEEDS.length; i++) {
+      if (FEEDS[i][0] !== g) { g = FEEDS[i][0]; html += '<div class="fgrp">' + esc(g) + '</div>'; }
+      html += '<label class="frow">' + esc(FEEDS[i][2]) + '<input type="checkbox" class="tg" data-f="' + FEEDS[i][1] + '"' + (S.feeds.indexOf(FEEDS[i][1]) >= 0 ? ' checked' : '') + '><span class="sw"></span></label>';
+    }
+    if (S.feedsX.length) {
+      html += '<div class="fgrp">Suas fontes</div>';
+      for (i = 0; i < S.feedsX.length; i++) html += '<div class="frow">' + esc(S.feedsX[i].n) + ' <button data-x="' + i + '">Remover</button></div>';
+    }
+    $('feedList').innerHTML = html;
+    updFeedCount();
+  }
+  function updFeedCount() { var n = feedUrls().length; $('feedCount').textContent = n + (n === 1 ? ' ativa' : ' ativas'); }
+  function expander(btn, box) {
+    on($(btn), 'click', function () {
+      var open = $(box).style.display === 'none';
+      $(box).style.display = open ? 'block' : 'none';
+      var ch = $(btn).querySelector('.chev'); if (ch) ch.textContent = open ? '⌄' : '›';
+    });
+  }
+  expander('feedToggle', 'feedBox'); expander('proxyToggle', 'proxyBox'); expander('diagToggle', 'diagBox');
+  $('sNews').checked = !!S.news;
+  on($('sNews'), 'change', function () { S.news = this.checked; saveS(); loadNews(); });
+  on($('feedList'), 'change', function (e) {
+    var id = e.target.getAttribute('data-f'); if (!id) return;
+    var k = S.feeds.indexOf(id);
+    if (e.target.checked && k < 0) S.feeds.push(id);
+    if (!e.target.checked && k >= 0) S.feeds.splice(k, 1);
+    if (feedUrls().length >= 12 && e.target.checked) $('feedMsg').textContent = 'Máximo de 12 fontes ao mesmo tempo.';
+    saveS(); updFeedCount(); clearTimeout(newsTimer); newsTimer = setTimeout(loadNews, 1500);
+  });
+  on($('feedList'), 'click', function (e) {
+    var x = e.target.getAttribute && e.target.getAttribute('data-x');
+    if (x == null) return;
+    S.feedsX.splice(+x, 1); saveS(); renderFeedSettings(); loadNews();
+  });
+  on($('bFeedAdd'), 'click', function () {
+    var u = $('feedUrl').value.replace(/^\s+|\s+$/g, '');
+    if (!/^https?:\/\//.test(u)) { $('feedMsg').textContent = 'Cole um endereço começando com http:// ou https://'; return; }
+    if (!proxyUrl()) { $('feedMsg').textContent = 'Configure o Serviço de rotas primeiro.'; return; }
+    $('feedMsg').textContent = 'Testando…';
+    jsonp(svc('a=rss&n=3&u=' + encodeURIComponent(u)), 30000, function (j, err) {
+      if (!j || !j.items || !j.items.length) { $('feedMsg').textContent = '✗ Não funcionou' + (j && j.errors && j.errors[0] ? ' (' + j.errors[0].e + ')' : (err ? ' (' + err + ')' : '')) + '. Esse feed pode não existir mais.'; return; }
+      S.feedsX.push({ n: shortSrc(j.items[0].s) || u, u: u }); saveS();
+      $('feedUrl').value = ''; $('feedMsg').textContent = '✓ Adicionada: ' + shortSrc(j.items[0].s) + ' (última notícia ' + ago(j.items[0].d) + ').';
+      renderFeedSettings(); loadNews();
+    });
+  });
+
+  /* ---------- Ajustes ---------- */
+  $('sMap').value = S.map; $('sFollow').checked = !!S.follow; $('sVoice').checked = !!S.voice;
+  on($('sVoice'), 'change', function () { S.voice = this.checked; saveS(); updVoiceBtn(); });
+  $('sHup').checked = !!S.hup;
+  on($('sHup'), 'change', function () { S.hup = this.checked; saveS(); hupApply(null); });
+  on($('sMap'), 'change', function () { S.map = this.value; saveS(); if (map) setTiles(); });
+  $('sTheme').value = S.theme;
+  on($('sTheme'), 'change', function () { S.theme = this.value; saveS(); var m0 = mapStyle(); themeNow = null; applyTheme(); if (map && mapStyle() !== m0) setTiles(); });
+  if (S.tiles === 'carto') { S.tiles = 'auto'; saveS(); }
+  $('sTiles').value = S.tiles || 'auto';
+  on($('sTiles'), 'change', function () { S.tiles = this.value; saveS(); if (map) setTiles(); });
+  on($('sFollow'), 'change', function () { S.follow = this.checked; saveS(); });
+  // quem ainda não tem chave vê o campo vazio (para colar o endereço do próprio serviço)
+  $('sProxy').value = S.key ? (S.proxy || '') : '';
+  $('sKey').value = S.key || '';
+  function updProxyState(t) { $('proxyState').textContent = t || (svcReady() ? 'Configurado' : 'Não configurado'); }
+  updProxyState();
+  function saveProxy() {
+    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '') || PROXY_PADRAO;
+    if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
+    S.proxy = v; S.key = $('sKey').value.replace(/\s/g, ''); saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
+  }
+  on($('bProxySave'), 'click', saveProxy);
+  on($('bProxyLink'), 'click', function () {
+    if (!saveProxy() || !svcReady()) { $('proxyMsg').textContent = 'Preencha o endereço e a chave primeiro.'; return; }
+    var l = location.protocol + '//' + location.host + location.pathname + '#servico=' + encodeURIComponent(S.proxy) + '&chave=' + encodeURIComponent(S.key);
+    var el = $('proxyLink'); el.value = l; el.style.display = 'block';
+    try { el.focus(); el.select(); el.setSelectionRange(0, 9999); } catch (e) {}
+    $('proxyMsg').textContent = 'Copie o link abaixo e abra no tablet (ex.: envie por e-mail). Ele contém a sua chave: não publique.';
+  });
+  on($('bProxyTest'), 'click', function () {
+    if (!saveProxy() || !S.proxy) return;
+    $('proxyMsg').textContent = 'Testando…';
+    jsonp(svc('a=geo&q=' + encodeURIComponent('Mercado Público Pelotas')), 30000, function (j, err) {
+      updProxyState(j && j.results ? '✓ Funcionando' : (j && /acesso negado/.test(j.error || '') ? '✗ Chave incorreta' : '✗ Sem resposta'));
+      $('proxyMsg').textContent = j && j.results ? '✓ Funcionando! (' + j.results.length + ' resultado(s) no teste)' :
+        '✗ Não respondeu (' + (svcErr(j, err) || '?') + ').';
+    });
+  });
+  on($('bClrFav'), 'click', function () { if (confirm('Limpar todas as rádios favoritas?')) { lsSet('cx_favs', []); renderFavs(); } });
+  on($('bClrPod'), 'click', function () { if (confirm('Limpar todos os podcasts assinados?')) { lsSet('cx_subs', []); if (cur === 'pod') renderSubs(); } });
+
+  on(document, 'visibilitychange', function () { if (!document.hidden) { tick(); if (map) map.invalidateSize(); if (S.news && new Date().getTime() - newsAt > 20 * 60000) loadNews(); if (new Date().getTime() - wxChk > 10 * 60000) loadWx(); } });
+  on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
+
+  /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
+  var APP_VER = '3.5';
+  function checkVer() {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var v = (x.responseText || '').replace(/\s/g, '');
+      if (x.status === 200 && /^[0-9.]+$/.test(v) && v !== APP_VER) {
+        if (wantPlay || nav || document.body.className.indexOf('dest') >= 0) { setTimeout(checkVer, 10 * 60000); return; }
+        location.replace(location.pathname + '?v=' + v);
+      }
+    };
+    try { x.open('GET', 'version.txt?t=' + new Date().getTime(), true); x.send(); } catch (e) {}
+  }
+  setTimeout(checkVer, 60000); setInterval(checkVer, 3 * 3600000);
+  /* ---------- Início ---------- */
+  applyIcons(document);
+  tick();
+  try { initMap(); } catch (e) { diag('map', 'Mapa: erro ao iniciar (' + e.message + ').'); }
+  startGps();
+  renderFavs();
+  updPlayer();
+  var last = lsGet('cx_last', null);
+  if (last) { now = last; wantPlay = false; updPlayer(); setState('Toque ▶ para continuar'); }
+  loadRadios();
+  loadWx();
+  renderFeedSettings(); loadNews();
+  diag('ver', 'Central v' + APP_VER); $('verTxt').textContent = 'versão ' + APP_VER;
+  setMax(!!S.max); updVoiceBtn();
+})();
+</script>
+</body>
+</html>
