@@ -580,9 +580,10 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   if (S.follow == null) S.follow = true;
   if (S.voice == null) S.voice = true;
   if (S.hup == null) S.hup = true;
-  // serviço de rotas (Google Apps Script na conta do André); pode ser trocado nos Ajustes
-  var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbzxJ0ESTxqskm6VpPQ2RCDS3xEeH0IsKBCjG0SpZlCn627k33OiyRErCzQf1U62KXqZlw/exec';
-  if (S.proxy == null) S.proxy = PROXY_PADRAO;
+  // serviço de rotas (Google Apps Script): cada pessoa usa o seu próprio,
+  // configurado em Ajustes → Avançado. Nenhum endereço vem embutido no site,
+  // para o serviço de ninguém ficar exposto no GitHub.
+  if (S.proxy == null) S.proxy = '';
   function saveS() { lsSet('cx_set', S); }
 
   var diagL = {};
