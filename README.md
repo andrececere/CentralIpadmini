@@ -37,7 +37,32 @@ O endereço, o usuário e a senha ficam só no aparelho, nunca vão para o site.
 
 ### YouTube (só em aparelhos novos)
 
-Em aparelhos novos aparece um botão **YouTube** no menu (no iPad mini 1 ele nem aparece, porque o YouTube não funciona no iOS 9). Para usar: 1. Ache o vídeo no app do YouTube e copie o link. 2. Cole o link aqui e toque em **Adicionar** — no máximo 30 vídeos; se você não digitar um nome, o app busca o nome verdadeiro do vídeo. 3. Toque no vídeo na lista para assistir em tela cheia, com o player oficial do YouTube. O botão **Buscar** e a tecla Enter procuram só nos vídeos que você já adicionou — para achar um vídeo novo, busque no app do YouTube. O player tenta usar qualidade baixa para gastar menos internet. Toque em **Minimizar** para voltar à tela inicial com o vídeo continuando no cantinho, igual ao mini player da TV; toque no vídeo pequeno para voltar à tela cheia, ou no ✕ para fechar. Para remover, toque em **Remover** ao lado do vídeo.
+Em aparelhos novos aparece um botão **YouTube** no menu (no iPad mini 1 ele nem aparece, porque o YouTube não funciona no iOS 9). Para usar: 1. Ache o vídeo no app do YouTube e copie o link, ou digite o nome dele na busca. 2. Cole o link aqui e toque em **Adicionar** — no máximo 30 vídeos; se você não digitar um nome, o app busca o nome verdadeiro do vídeo. 3. Toque no vídeo na lista para assistir em tela cheia, com o player oficial do YouTube. O botão **Buscar** e a tecla Enter procuram nos vídeos que você já adicionou e, se o serviço estiver configurado com a chave do YouTube, também no YouTube — veja a seção “Buscar no YouTube” abaixo. O player tenta usar qualidade baixa para gastar menos internet. Toque em **Minimizar** para voltar à tela inicial com o vídeo continuando no cantinho, igual ao mini player da TV; toque no vídeo pequeno para voltar à tela cheia, ou no ✕ para fechar. Para remover, toque em **Remover** ao lado do vídeo.
+
+### Buscar no YouTube (opcional, com a sua própria chave)
+
+O botão **Buscar** da aba YouTube procura nos vídeos que você já adicionou. Para ele procurar também no YouTube, mostrando os resultados com título, canal e botão **Adicionar**, é preciso uma chave gratuita do YouTube, guardada no seu próprio serviço do Google — cada pessoa usa a sua chave, e sem ela a aba continua funcionando só com os vídeos salvos. É grátis, e a busca tem um limite de cerca de **100 buscas por dia por chave**. Faça no computador, com calma:
+
+1. Abra **https://console.cloud.google.com** e entre com a sua conta Google (a mesma do serviço de rotas, se já tiver um).
+2. No topo da página, toque no nome do projeto (ou em **Selecionar projeto**) e depois em **Novo projeto**. Dê um nome ao projeto, por exemplo **Central**, e toque em **Criar**. Espere a página carregar com o projeto novo selecionado (o nome dele aparece no topo).
+3. No menu da esquerda (as três linhas), vá em **APIs e serviços → Biblioteca**. Na busca da biblioteca, digite **YouTube Data API v3**, abra o resultado e toque em **Ativar**. Espere aparecer “API ativada”.
+4. Ainda em **APIs e serviços**, vá em **Credenciais** (no menu da esquerda). Toque em **+ Criar credenciais** (no topo) e escolha **Chave de API**. Vai aparecer uma janela com a sua chave (um texto longo com letras e números). Toque em **Copiar** e guarde essa chave num lugar seguro. **Não publique essa chave em nenhum lugar** — quem tiver ela gasta a sua cota de buscas.
+5. **(Recomendado, para proteger a chave)** Na mesma janela ou depois, em **Credenciais**, toque no nome da chave que você criou. Em **Restrições de API**, escolha **Restringir chave** e marque só **YouTube Data API v3**. Toque em **Salvar**. Assim, mesmo que alguém veja a chave, ela só serve para buscar no YouTube.
+6. Abra **https://script.google.com** e abra o projeto do serviço de rotas (o mesmo onde está o arquivo `servico-rotas.gs` — se você ainda não tem o serviço, siga primeiro o passo a passo da seção anterior e volte aqui depois).
+7. Clique na **engrenagem (Configurações do projeto)** → **Propriedades do script** → **Adicionar propriedade**:
+   - Propriedade: `YTKEY`
+   - Valor: a chave que você copiou no passo 4 → **Salvar**
+   
+   A YTKEY fica ao lado da CHAVE, que continua lá. Sem a YTKEY, a busca no YouTube não funciona — o resto continua normal.
+8. Publique uma versão nova do serviço para a mudança valer: **Implantar → Gerenciar implantações** → toque no **lápis** da implantação que já existe → em **Versão**, escolha **Nova versão** → **Implantar**. O endereço do serviço continua o mesmo, então não precisa mudar nada no tablet.
+9. Teste na Central: abra a aba **YouTube**, digite qualquer coisa na busca e toque em **Buscar**. Abaixo dos seus vídeos salvos aparece a seção **Resultados do YouTube**, com miniatura, título e canal. Toque em **Adicionar** num resultado para guardar o vídeo na sua lista.
+
+**Se der erro:**
+- “Para buscar no YouTube, configure a chave”: falta criar a YTKEY no passo 7, ou a versão nova do passo 8 não foi publicada. Confira as duas coisas.
+- “Não consegui buscar no YouTube agora”: pode ser a internet, ou a cota do dia acabou (cerca de 100 buscas por dia por chave). Tente de novo mais tarde.
+- “Chave incorreta” ou “acesso negado”: é a CHAVE do serviço, não a YTKEY. Confira a CHAVE em Ajustes → Avançado, letra por letra.
+
+**Para trocar a chave do YouTube:** crie outra chave no Google Cloud (passo 4), troque o valor da YTKEY nas Propriedades do script e publique uma nova versão (passo 8).
 - 🌗 Tema claro, escuro ou automático (pelo pôr do sol)
 - 🌤 Tempo e alertas de **Pelotas/RS** (padrão do projeto)
 
@@ -46,6 +71,7 @@ Em aparelhos novos aparece um botão **YouTube** no menu (no iPad mini 1 ele nem
 - 🧭 **Busca de endereço e navegação curva a curva**, com voz
 - 📰 **Notícias** (RSS, só texto)
 - 🌤 **Tempo da sua cidade** (em vez de Pelotas)
+- 🔎 **Busca de vídeos no YouTube** (opcional, com a sua própria chave — veja a seção “Buscar no YouTube”)
 
 Tablets antigos não conseguem acessar esses serviços sozinhos, porque recusam os certificados de segurança atuais.
 A solução é uma “ponte” gratuita na **sua própria conta Google** (Google Apps Script). Cada pessoa cria a sua: assim
@@ -62,6 +88,8 @@ precisando do serviço em qualquer aparelho.
    - Valor: uma senha curta sua (ex.: 8 letras e números) → **Salvar**
    
    Sem essa chave o serviço não responde a ninguém. Anote a chave, você vai digitá-la no tablet.
+  
+  Opcional: para a busca no YouTube, crie também a propriedade `YTKEY` — o passo a passo completo está na seção “Buscar no YouTube”.
 4. Clique em **Implantar → Nova implantação** → engrenagem → **App da Web**:
    - Executar como: **Eu**
    - Quem pode acessar: **Qualquer pessoa**

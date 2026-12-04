@@ -499,7 +499,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <div class="grp">
     <div class="srow tap" id="proxyToggle">Serviço de rotas, notícias e tempo<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
     <div id="proxyBox" class="sin" style="display:none">
-      <div class="small"><b>Sem configurar:</b> mapa, rádios, podcasts e TV já funcionam. <b>Com o serviço:</b> busca de endereço, rota com voz, notícias e tempo da sua cidade. O iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte. É gratuito, na sua própria conta Google, e leva uns 5 minutos — faça no computador. Em aparelhos novos, busca e rota tentam funcionar direto, sem o serviço; as notícias continuam precisando dele.</div>
+      <div class="small"><b>Sem configurar:</b> mapa, rádios, podcasts e TV já funcionam. <b>Com o serviço:</b> busca de endereço, rota com voz, notícias e tempo da sua cidade. O iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte. É gratuito, na sua própria conta Google, e leva uns 5 minutos — faça no computador. Em aparelhos novos, busca e rota tentam funcionar direto, sem o serviço; as notícias continuam precisando dele. <b>Opcional:</b> com a chave do YouTube (YTKEY) no mesmo projeto, a aba YouTube também busca vídeos no YouTube — o passo a passo está no README, na seção “Buscar no YouTube”.</div>
       <ol class="steps">
         <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie <b>todo</b> o texto, do início ao fim.</li>
         <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o código que vem pronto, cole o texto copiado e salve (ícone de disquete).</li>
@@ -507,7 +507,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
         <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize. Se aparecer “O Google não verificou este app”: toque em <b>Avançado → Acessar</b> (o app é seu, foi você quem criou).</li>
         <li>Copie o <b>URL do app da Web</b> (começa com <b>https://script.google.com/macros/s/</b> e termina com <b>/exec</b>), cole no campo abaixo junto com a <b>mesma chave do passo 3</b> e toque em <b>Testar</b>. Tem que aparecer <b>“✓ Funcionando”</b>.</li>
       </ol>
-      <div class="small"><b>Se der erro:</b><br>• “Chave incorreta” ou “acesso negado”: a chave no tablet é diferente da que está no Google. Confira letra por letra.<br>• “Sem resposta”: o endereço está incompleto ou a implantação não foi feita. Refaça o passo 4 e copie o URL de novo.<br>• “Serviço sem chave configurada”: falta criar a CHAVE no passo 3.</div>
+      <div class="small"><b>Se der erro:</b><br>• “Chave incorreta” ou “acesso negado”: a chave no tablet é diferente da que está no Google. Confira letra por letra.<br>• “Sem resposta”: o endereço está incompleto ou a implantação não foi feita. Refaça o passo 4 e copie o URL de novo.<br>• “Serviço sem chave configurada”: falta criar a CHAVE no passo 3.<br>• “Sem chave do YouTube”: a busca no YouTube precisa da YTKEY — veja o guia no README, na seção “Buscar no YouTube”.</div>
       <div class="small">Já configurou num computador? Preencha lá e toque em <b>Gerar link</b>: abrindo o link no tablet, ele fica configurado sem digitar.</div>
       <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
       <div class="small" style="margin-top:8px">Chave de acesso (a mesma do passo 3; protege o serviço e fica só neste iPad):</div>
@@ -960,6 +960,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   var HELP_TXT = 'Busca, rotas e notícias precisam de um serviço gratuito na sua conta Google. <b>Toque aqui e siga o passo a passo</b> (uns 5 minutos, no computador). Mapa, rádios, podcasts e TV já funcionam sem ele.';
   function svcErr(j, err) {
     var e = err || (j && j.error) || '';
+    if (/sem chave do YouTube configurada/.test(e)) return 'falta criar a YTKEY no Google — veja o guia de busca no YouTube no README';
     return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : /sem chave configurada/.test(e) ? 'falta criar a CHAVE no Google — veja o passo 3 em Ajustes → Avançado' : e;
   }
   // junta caminhos alternativos de outra fonte, descartando os que são quase o mesmo trajeto
@@ -1913,6 +1914,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
      estrito, e nele uma função declarada dentro de bloco só existe dentro do bloco. Então
      cada função confere OLDIOS no início, e as ligações de botões ficam dentro do if. */
   var YT_MAX = 30, ytMsgTxt = '', ytL = '', ytN = '', ytAdding = false;
+  // busca no YouTube (opcional, pelo serviço): resultados da última busca e a pergunta que os gerou
+  var ytRes = [], ytResQ = '', ytResMsg = '';
   function ytLimparForm() { ytL = ''; ytN = ''; var a = $('ytL'); if (a) a.value = ''; var b = $('ytN'); if (b) b.value = ''; }
   function ytVideos() { var l = lsGet('cx_yt', []); return (l instanceof Array) ? l : []; }
   function ytIdFromLink(u) {
@@ -1930,8 +1933,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     var eL = $('ytL'); if (eL) ytL = eL.value;
     var eN = $('ytN'); if (eN) ytN = eN.value;
     var q = norm($('yq').value.replace(/^\s+|\s+$/g, '')), vids = ytVideos(), out = [], i, v, html = '';
-    html = '<div class="small">Como usar: 1. Ache o vídeo no app do YouTube e copie o link. 2. Cole o link aqui e toque em Adicionar. 3. Toque no vídeo na lista para assistir.</div>' +
-      '<div class="small">A busca acima procura só nos vídeos que você já adicionou — para achar um vídeo novo, busque no app do YouTube.</div>' +
+    html = '<div class="small">Como usar: 1. Ache o vídeo no app do YouTube e copie o link, ou digite o nome dele na busca acima. 2. Cole o link aqui e toque em Adicionar, ou toque em Adicionar num resultado da busca. 3. Toque no vídeo na lista para assistir.</div>' +
+      '<div class="small">O Buscar procura nos seus vídeos e, se o serviço estiver configurado com a chave do YouTube, também no YouTube. Sem configurar, ele procura só nos seus vídeos.</div>' +
       '<div class="addf"><input id="ytL" placeholder="Link do vídeo ou da live do YouTube" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(ytL) + '">' +
       '<input id="ytN" placeholder="Nome (opcional)" autocomplete="off" value="' + esc(ytN) + '">' +
       '<button id="ytAddBtn">Adicionar</button>' +
@@ -1948,7 +1951,28 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
         '<button class="rf" data-yrm="' + out[i] + '" style="color:#f66;font-size:15px;width:64px">Remover</button></div>';
     }
     if (!out.length) html += '<div class="msg">' + (vids.length ? 'Nenhum vídeo com essa busca.' : 'Você ainda não adicionou nenhum vídeo. Cole o link acima.') + '</div>';
+    // resultados da busca no YouTube: só valem para a pergunta que os gerou; se o texto mudar, somem
+    if (ytResQ && q === ytResQ) {
+      html += '<div class="dsec">Resultados do YouTube</div>';
+      if (ytResMsg === 'buscando') html += '<div class="msg">Buscando no YouTube…</div>';
+      else if (ytResMsg === 'sem-chave') html += '<div class="msg">Para buscar no YouTube, configure a chave — <a class="help" id="ytHelp">veja o guia aqui</a>.</div>';
+      else if (ytResMsg === 'erro') html += '<div class="msg">Não consegui buscar no YouTube agora. Tente de novo.</div>';
+      else if (!ytRes.length) html += '<div class="msg">Nenhum resultado no YouTube.</div>';
+      else {
+        var sv = ytVideos();
+        for (i = 0; i < ytRes.length; i++) {
+          var r = ytRes[i], ja = false, k2;
+          for (k2 = 0; k2 < sv.length; k2++) if (sv[k2].id === r.id) ja = true;
+          html += '<div class="row" data-ys="' + i + '"><div class="ri" data-logo="' + esc(r.thumb) + '">▶</div>' +
+            '<div class="rt" style="right:104px">' + esc(r.title) + '</div><div class="rs" style="right:104px">' + esc(r.channel || 'YouTube') + '</div>' +
+            (ja ? '<span class="rf" style="width:96px;font-size:14px;color:#2ecc71;line-height:48px">Adicionado ✓</span>' :
+              '<button class="rf" data-ysadd="' + i + '" style="width:96px;font-size:14px;color:#3b6ff5">Adicionar</button>') + '</div>';
+        }
+      }
+    }
     $('yList').innerHTML = html;
+    var yh = $('ytHelp'); if (yh) on(yh, 'click', openSetup);
+    lazyLogos($('yList'));
     var ab = $('ytAddBtn'); if (ab) on(ab, 'click', function () {
       var link = $('ytL').value, nome = $('ytN').value.replace(/^\s+|\s+$/g, '');
       ytL = link; ytN = nome;
@@ -1976,6 +2000,24 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
         if (!dup && l2.length < YT_MAX) { l2.unshift({ id: id, title: tit || 'Vídeo do YouTube' }); lsSet('cx_yt', l2); }
         ytLimparForm(); ytMsg(dup ? 'Esse vídeo já está na lista.' : 'Vídeo adicionado.'); renderYt();
       });
+    });
+  }
+  // Buscar: primeiro filtra os vídeos salvos; depois, se o serviço estiver configurado,
+  // busca também no YouTube pelo serviço (JSONP, igual a rotas e geocode). Sem serviço,
+  // só filtra os salvos e mostra o guia. Nunca busca enquanto digita — só no Buscar/Enter.
+  function ytBuscar() {
+    var raw = $('yq').value.replace(/^\s+|\s+$/g, '');
+    renderYt();
+    if (!raw) { ytRes = []; ytResQ = ''; ytResMsg = ''; renderYt(); return; }
+    ytResQ = norm(raw); ytRes = []; ytResMsg = 'buscando';
+    if (!svcReady()) { ytResMsg = 'sem-chave'; renderYt(); return; }
+    renderYt();
+    jsonp(svc('a=yt&q=' + encodeURIComponent(raw)), 30000, function (j, err) {
+      if (norm($('yq').value.replace(/^\s+|\s+$/g, '')) !== ytResQ) return; // o texto mudou: descarta
+      if (j && j.results) { ytRes = j.results; ytResMsg = ''; }
+      else if (j && /sem chave do YouTube configurada/.test(j.error || '')) { ytResMsg = 'sem-chave'; }
+      else { ytResMsg = 'erro'; diag('yt', 'Busca no YouTube falhou (' + (svcErr(j, err) || '?') + ').'); }
+      renderYt();
     });
   }
   // mini player igual ao da TV: só muda tamanho/posição do quadro, o iframe não é recriado e o vídeo continua tocando
@@ -2028,8 +2070,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   if (!OLDIOS) {
     var yqT = null;
     on($('yq'), 'input', function () { clearTimeout(yqT); yqT = setTimeout(renderYt, 250); });
-    on($('yq'), 'keydown', function (e) { if (e.keyCode === 13) { clearTimeout(yqT); renderYt(); this.blur(); } });
-    on($('yGo'), 'click', function () { clearTimeout(yqT); renderYt(); var y = $('yq'); if (y) y.blur(); });
+    on($('yq'), 'keydown', function (e) { if (e.keyCode === 13) { clearTimeout(yqT); ytBuscar(); this.blur(); } });
+    on($('yGo'), 'click', function () { clearTimeout(yqT); ytBuscar(); var y = $('yq'); if (y) y.blur(); });
     on($('yList'), 'click', function (e) {
       var t = e.target, rm = t.getAttribute && t.getAttribute('data-yrm');
       if (rm != null) {
@@ -2037,8 +2079,25 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
         l.splice(+rm, 1); lsSet('cx_yt', l);
         ytMsg('Vídeo removido.'); renderYt(); return;
       }
-      while (t && t !== this && !(t.getAttribute && t.getAttribute('data-y') != null)) t = t.parentNode;
-      if (t && t !== this) ytOpen(ytVideos()[+t.getAttribute('data-y')]);
+      var ad = t.getAttribute && t.getAttribute('data-ysadd');
+      if (ad != null) {
+        var res = ytRes[+ad];
+        if (res) {
+          var l2 = ytVideos(), dup = false, k3;
+          for (k3 = 0; k3 < l2.length; k3++) if (l2[k3].id === res.id) dup = true;
+          if (dup) { ytMsg('Esse vídeo já está na lista.'); return; }
+          if (l2.length >= YT_MAX) { ytMsg('Só cabem ' + YT_MAX + ' vídeos. Remova um antes de adicionar outro.'); return; }
+          l2.unshift({ id: res.id, title: res.title });
+          lsSet('cx_yt', l2); ytMsg('Vídeo adicionado.'); renderYt();
+        }
+        return;
+      }
+      while (t && t !== this && !(t.getAttribute && t.getAttribute('data-y') != null) && !(t.getAttribute && t.getAttribute('data-ys') != null)) t = t.parentNode;
+      if (t && t !== this) {
+        var sy = t.getAttribute('data-ys');
+        if (sy != null) ytOpen({ id: ytRes[+sy].id, title: ytRes[+sy].title });
+        else ytOpen(ytVideos()[+t.getAttribute('data-y')]);
+      }
     });
     on($('ytClose'), 'click', ytClose);
     on($('ytMin'), 'click', function () { ytMini(); show('home'); });
@@ -2441,7 +2500,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.12';
+  var APP_VER = '3.13';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
