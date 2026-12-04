@@ -26,7 +26,7 @@ Os canais da lista aparecem com a busca e a ★ funcionando igual aos canais ofi
 
 ### YouTube (só em aparelhos novos)
 
-Em aparelhos novos aparece um botão **YouTube** no menu (no iPad mini 1 ele nem aparece, porque o YouTube não funciona no iOS 9). Na aba, cole o link de um vídeo ou de uma live e toque em **Adicionar** — no máximo 30 vídeos. Toque num vídeo para assistir em tela cheia, com o player oficial do YouTube. Para remover, toque em **Remover** ao lado do vídeo.
+Em aparelhos novos aparece um botão **YouTube** no menu (no iPad mini 1 ele nem aparece, porque o YouTube não funciona no iOS 9). Na aba, cole o link de um vídeo ou de uma live e toque em **Adicionar** — no máximo 30 vídeos. Toque num vídeo para assistir em tela cheia, com o player oficial do YouTube. O player tenta usar qualidade baixa para gastar menos internet. Toque em **Minimizar** para voltar à tela inicial com o vídeo continuando no cantinho, igual ao mini player da TV; toque no vídeo pequeno para voltar à tela cheia, ou no ✕ para fechar. Para remover, toque em **Remover** ao lado do vídeo.
 - 🌗 Tema claro, escuro ou automático (pelo pôr do sol)
 - 🌤 Tempo e alertas de **Pelotas/RS** (padrão do projeto)
 
