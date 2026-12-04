@@ -42,7 +42,11 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #tvClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
 #tvMsg{position:absolute;z-index:2002;left:0;right:0;top:45%;text-align:center;color:#ccc;font-size:17px;pointer-events:none}
 #ytP{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2002;background:#000}
-#ytBar{position:absolute;left:0;right:0;top:0;z-index:2003;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 120px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytP.mini{z-index:900;border-radius:12px}
+#ytX{display:none;position:fixed;z-index:901;width:32px;height:32px;border-radius:16px;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:32px;text-align:center;padding:0}
+#ytTap{display:none;position:absolute;left:0;right:0;top:0;bottom:0;z-index:2004}
+#ytMin{position:absolute;right:112px;top:10px;height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:16px}
+#ytBar{position:absolute;left:0;right:0;top:0;z-index:2003;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 250px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ytBox{position:absolute;left:0;right:0;top:64px;bottom:0}
 #ytBox iframe{width:100%;height:100%;border:0}
 #ytClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
@@ -438,7 +442,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   </div>
   <div class="list" id="yList"></div>
 </div>
-<div id="ytP"><div id="ytBar"><span id="ytName"></span><button id="ytClose">Fechar</button></div><div id="ytBox"></div></div>
+<div id="ytP"><div id="ytBar"><span id="ytName"></span><button id="ytMin">Minimizar</button><button id="ytClose">Fechar</button></div><div id="ytBox"></div><div id="ytTap"></div></div>
+<button id="ytX">✕</button>
 <div class="scr" id="s-pod">
   <div class="head">
     <h1 id="pTitle">Podcasts</h1>
@@ -650,8 +655,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (s === 'radio') renderRadios();
     if (s === 'pod' && !podView) renderSubs();
     if (s === 'tv') renderTv();
-    if (s === 'yt') renderYt(); else ytClose();
-    placeMini();
+    if (s === 'yt') renderYt(); else if (!ytMiniOn) ytClose();
+    placeMini(); placeYtMini();
   }
   each(qa('.dk'), function (el) { on(el, 'click', function () { show(el.getAttribute('data-s')); }); });
   // impede a página de "quicar", mas deixa as listas rolarem
@@ -1724,9 +1729,10 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     tvEl.style.width = (r.width - 20) + 'px'; tvEl.style.height = (r.height - 44) + 'px';
     $('tvX').style.left = (r.right - 40) + 'px'; $('tvX').style.top = (r.top + 2) + 'px';
   }
-  on(window, 'resize', function () { setTimeout(placeMini, 120); });
+  on(window, 'resize', function () { setTimeout(function () { placeMini(); placeYtMini(); }, 120); });
   function tvOpen(c) {
     if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
+    ytClose();
     tvClose();
     tvHttp = false;
     $('tvName').textContent = c[0]; $('tvMsg').textContent = 'Carregando…';
@@ -1812,7 +1818,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       '<input id="ytN" placeholder="Nome (opcional)" autocomplete="off" value="' + esc(ytN) + '">' +
       '<button id="ytAddBtn">Adicionar</button>' +
       '<div class="small" id="ytMsg">' + esc(ytMsgTxt) + '</div>' +
-      '<div class="small">Só o player oficial do YouTube. No máximo ' + YT_MAX + ' vídeos. Alguns navegadores pedem um toque para começar o vídeo.</div></div>';
+      '<div class="small">Só o player oficial do YouTube. No máximo ' + YT_MAX + ' vídeos. Alguns navegadores pedem um toque para começar o vídeo. Toque em Minimizar para o vídeo continuar tocando no cantinho da tela inicial, igual à TV.</div></div>';
     for (i = 0; i < vids.length; i++) {
       if (q && norm(vids[i].title).indexOf(q) < 0) continue;
       out.push(i);
@@ -1838,22 +1844,52 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       ytMsg('Vídeo adicionado.'); renderYt();
     });
   }
+  // mini player igual ao da TV: só muda tamanho/posição do quadro, o iframe não é recriado e o vídeo continua tocando
+  var ytMiniOn = false, ytCur = null;
+  function ytFull() {
+    if (!ytCur) return;
+    ytMiniOn = false;
+    var q = $('ytP'); q.className = ''; q.style.cssText = ''; q.style.display = 'block';
+    $('ytBar').style.display = ''; $('ytBox').style.cssText = ''; $('ytTap').style.display = 'none'; $('ytX').style.display = 'none';
+  }
+  function ytMini() {
+    if (!ytCur) return;
+    ytMiniOn = true;
+    $('ytBar').style.display = 'none'; $('ytBox').style.top = '0'; $('ytTap').style.display = 'block';
+    var q = $('ytP'); q.className = 'mini'; q.style.display = 'block';
+    placeYtMini();
+  }
+  function placeYtMini() {
+    if (!ytCur || !ytMiniOn) return;
+    var r = $('np').getBoundingClientRect(), ok = cur === 'home' && r.width > 60 && r.height > 60;
+    var q = $('ytP');
+    q.style.visibility = ok ? 'visible' : 'hidden'; $('ytX').style.display = ok ? 'block' : 'none';
+    if (!ok) return;
+    q.style.left = (r.left + 10) + 'px'; q.style.top = (r.top + 34) + 'px';
+    q.style.width = (r.width - 20) + 'px'; q.style.height = (r.height - 44) + 'px';
+    $('ytX').style.left = (r.right - 40) + 'px'; $('ytX').style.top = (r.top + 2) + 'px';
+  }
   function ytOpen(v) {
     if (OLDIOS || !v) return;
     if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
     tvClose();
     ytClose();
+    ytCur = v;
     $('ytName').textContent = v.title;
     var f = document.createElement('iframe');
-    f.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0');
+    f.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&vq=small');
     f.setAttribute('allowfullscreen', '');
     f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
     $('ytBox').appendChild(f);
-    $('ytP').style.display = 'block';
+    ytFull();
   }
   function ytClose() {
-    var b = $('ytBox'); if (b) b.innerHTML = '';
-    var q = $('ytP'); if (q) q.style.display = 'none';
+    ytMiniOn = false; ytCur = null;
+    var b = $('ytBox'); if (b) { b.innerHTML = ''; b.style.cssText = ''; }
+    var bar = $('ytBar'); if (bar) bar.style.display = '';
+    var t = $('ytTap'); if (t) t.style.display = 'none';
+    var x = $('ytX'); if (x) x.style.display = 'none';
+    var q = $('ytP'); if (q) { q.className = ''; q.style.cssText = ''; q.style.visibility = ''; q.style.display = 'none'; }
   }
   if (!OLDIOS) {
     var yqT = null;
@@ -1870,6 +1906,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       if (t && t !== this) ytOpen(ytVideos()[+t.getAttribute('data-y')]);
     });
     on($('ytClose'), 'click', ytClose);
+    on($('ytMin'), 'click', function () { ytMini(); show('home'); });
+    on($('ytX'), 'click', ytClose);
+    on($('ytTap'), 'click', function () { if (ytMiniOn) { show('yt'); ytFull(); } });
   }
   var rqT = null;
   on($('rq'), 'input', function () { clearTimeout(rqT); rShown = 60; rqT = setTimeout(renderRadios, 250); });
@@ -2267,7 +2306,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.9';
+  var APP_VER = '3.10';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
