@@ -475,7 +475,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <div class="grp">
     <div class="srow tap" id="proxyToggle">Serviço de rotas, notícias e tempo<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
     <div id="proxyBox" class="sin" style="display:none">
-      <div class="small"><b>Sem configurar:</b> mapa, rádios, podcasts e TV já funcionam. <b>Com o serviço:</b> busca de endereço, rota com voz, notícias e tempo da sua cidade. O iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte. É gratuito, na sua própria conta Google, e leva uns 5 minutos — faça no computador:</div>
+      <div class="small"><b>Sem configurar:</b> mapa, rádios, podcasts e TV já funcionam. <b>Com o serviço:</b> busca de endereço, rota com voz, notícias e tempo da sua cidade. O iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte. É gratuito, na sua própria conta Google, e leva uns 5 minutos — faça no computador. Em aparelhos novos, busca e rota tentam funcionar direto, sem o serviço; as notícias continuam precisando dele.</div>
       <ol class="steps">
         <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie <b>todo</b> o texto, do início ao fim.</li>
         <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o código que vem pronto, cole o texto copiado e salve (ícone de disquete).</li>
@@ -954,47 +954,55 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     }
     return out;
   }
+  // Modo direto (aparelhos novos): tenta o serviço primeiro quando configurado;
+  // se ele falhar, tenta direto, sem serviço. No iPad velho o direto não funciona
+  // (certificados), então ele cai no guia de configuração.
   function getRoutes(from, to, cb) {
+    function direto() {
+      var q = { locations: [{ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }], costing: 'auto', alternates: 2,
+        directions_options: { language: 'pt-BR', units: 'kilometers' } };
+      xhrJSON('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 20000, function (j, err) {
+        var r = j ? parseValhalla(j) : [];
+        if (r.length) { netOk(); diag('route', 'Rotas: Valhalla direto ok.'); }
+        else diag('route', 'Rotas: Valhalla direto falhou (' + (err || 'sem rota') + '). Configure o serviço de rotas nos Ajustes.');
+        cb(r, err);
+      });
+    }
     if (proxyUrl()) {
       jsonp(svc('a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1]), 30000, function (j, err) {
         var r = [];
         if (j && j.data) r = j.src === 'osrm' ? parseOsrm(j.data) : parseValhalla(j.data);
         if (j && j.osrm) r = mergeAlt(r, parseOsrm(j.osrm));
-        if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); }
-        else diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + ').');
-        cb(r, svcErr(j, err));
+        if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); cb(r, svcErr(j, err)); }
+        else { diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + '); tentando direto.'); direto(); }
       });
       return;
     }
-    var q = { locations: [{ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }], costing: 'auto', alternates: 2,
-      directions_options: { language: 'pt-BR', units: 'kilometers' } };
-    xhrJSON('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 20000, function (j, err) {
-      var r = j ? parseValhalla(j) : [];
-      if (r.length) { netOk(); diag('route', 'Rotas: Valhalla direto ok.'); }
-      else diag('route', 'Rotas: Valhalla direto falhou (' + (err || 'sem rota') + '). Configure o serviço de rotas nos Ajustes.');
-      cb(r, err);
-    });
+    direto();
   }
   function geocode(q, cb) {
     var c = pos || (map ? [map.getCenter().lat, map.getCenter().lng] : [-31.77, -52.34]);
-    if (proxyUrl() && !S.key) { diag('geo', 'Busca: serviço sem chave de acesso.'); cb(null, 'NOPROXY'); return; }
+    function direto() {
+      var vb = (c[1] - 0.6) + ',' + (c[0] + 0.6) + ',' + (c[1] + 0.6) + ',' + (c[0] - 0.6);
+      xhrJSON('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR&viewbox=' + vb + '&q=' + encodeURIComponent(q), 15000, function (j, err) {
+        if (j && j.length != null) {
+          netOk(); diag('geo', 'Busca de endereço: direto ok.');
+          cb(j.map(function (r) { var p = String(r.display_name).split(', '); return { n: p[0], sub: p.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon }; }));
+          return;
+        }
+        diag('geo', 'Busca direta falhou (' + err + '). Configure o serviço de rotas nos Ajustes.');
+        cb(null, 'NOPROXY');
+      });
+    }
+    if (proxyUrl() && !S.key) { diag('geo', 'Busca: serviço sem chave de acesso; tentando direto.'); direto(); return; }
     if (proxyUrl()) {
       jsonp(svc('a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q)), 30000, function (j, err) {
         if (j && j.results) { netOk(); diag('geo', 'Busca de endereço: ok pelo serviço de rotas.'); cb(j.results); }
-        else { diag('geo', 'Busca: serviço de rotas falhou (' + svcErr(j, err) + ').'); cb(null, svcErr(j, err)); }
+        else { diag('geo', 'Busca: serviço de rotas falhou (' + svcErr(j, err) + '); tentando direto.'); direto(); }
       });
       return;
     }
-    var vb = (c[1] - 0.6) + ',' + (c[0] + 0.6) + ',' + (c[1] + 0.6) + ',' + (c[0] - 0.6);
-    xhrJSON('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR&viewbox=' + vb + '&q=' + encodeURIComponent(q), 15000, function (j, err) {
-      if (j && j.length != null) {
-        netOk(); diag('geo', 'Busca de endereço: direto ok.');
-        cb(j.map(function (r) { var p = String(r.display_name).split(', '); return { n: p[0], sub: p.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon }; }));
-        return;
-      }
-      diag('geo', 'Busca direta falhou (' + err + '). Configure o serviço de rotas nos Ajustes.');
-      cb(null, 'NOPROXY');
-    });
+    direto();
   }
 
   var destRes = [], destSel = null, routes = [], routeSel = 0, routeLayers = [], pinMk = null, nav = null;
@@ -2036,7 +2044,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.6';
+  var APP_VER = '3.7';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {

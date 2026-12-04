@@ -24,7 +24,9 @@ Depois, no Safari: **Compartilhar → Adicionar à Tela de Início** para abrir 
 
 Tablets antigos não conseguem acessar esses serviços sozinhos, porque recusam os certificados de segurança atuais.
 A solução é uma “ponte” gratuita na **sua própria conta Google** (Google Apps Script). Cada pessoa cria a sua: assim
-ninguém usa a conta de ninguém.
+ninguém usa a conta de ninguém. Em aparelhos novos (navegador atual), busca de endereço e rotas tentam funcionar
+direto, sem o serviço — se o serviço falhar, a Central tenta direto antes de desistir. As notícias continuam
+precisando do serviço em qualquer aparelho.
 
 ### Passo a passo (uns 5 minutos, de preferência no computador)
 
