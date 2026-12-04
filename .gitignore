@@ -1,0 +1,5 @@
+# Arquivos gerados automaticamente, não vão para o GitHub
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store

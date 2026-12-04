@@ -13,7 +13,7 @@
  *     - Executar como: Eu
  *     - Quem pode acessar: Qualquer pessoa
  *  4. Clique em "Implantar", autorize com sua conta e copie o "URL do app da Web".
- *  5. (Proteção) Configurações do projeto > Propriedades do script > adicione CHAVE com uma senha curta.
+ *  5. (Proteção, obrigatória) Configurações do projeto > Propriedades do script > adicione CHAVE com uma senha curta. Sem ela, o serviço não responde a ninguém.
  *  6. Na Central, em Ajustes > Avançado, cole o endereço e a mesma chave e toque em Testar.
  */
 
@@ -21,11 +21,14 @@ var UA = 'CentralIpadmini/1.5 (github.com/andrececere/CentralIpadmini)';
 
 // Proteção: a chave fica nas "Propriedades do script" (Configurações do projeto), NÃO neste código.
 // Sem a chave certa, o serviço responde "acesso negado". Também há um limite de pedidos por minuto.
+// ATENÇÃO: a CHAVE é obrigatória. Se ela não estiver configurada nas Propriedades do script,
+// o serviço nega todos os pedidos — nunca deixa passar sem chave.
 var LIMITE_POR_MINUTO = 120;
 
 function bloqueado(p) {
   var chave = PropertiesService.getScriptProperties().getProperty('CHAVE');
-  if (chave && p.k !== chave) return 'acesso negado';
+  if (!chave) return 'serviço sem chave configurada';
+  if (p.k !== chave) return 'acesso negado';
   var cache = CacheService.getScriptCache(), k = 'rl:' + Math.floor(Date.now() / 60000);
   var n = +(cache.get(k) || 0) + 1;
   cache.put(k, String(n), 120);

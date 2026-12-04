@@ -10,14 +10,11 @@ on:
     paths:
       - ".github/workflows/tv.yml"
       - "scripts/tv.py"
-
 permissions:
   contents: write
-
 concurrency:
   group: tv
   cancel-in-progress: false
-
 jobs:
   atualizar:
     runs-on: ubuntu-latest
@@ -26,6 +23,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Montar lista
         run: python3 scripts/tv.py
+      - name: Validar catálogo
+        run: python3 scripts/validar-catalogos.py radios.json tv.json
       - name: Salvar no site
         run: |
           [ -f tv.json ] || exit 0
@@ -35,3 +34,5 @@ jobs:
           git commit -m "Atualiza canais de TV" || exit 0
           git pull --rebase -q || true
           git push
+
+

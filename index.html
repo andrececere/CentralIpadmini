@@ -475,18 +475,18 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <div class="grp">
     <div class="srow tap" id="proxyToggle">Serviço de rotas, notícias e tempo<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
     <div id="proxyBox" class="sin" style="display:none">
-      <div class="small">Rotas, notícias e o tempo da sua cidade usam um <b>serviço gratuito na sua própria conta Google</b>
-      (o iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte). Cada pessoa cria o seu — leva uns 5 minutos, de preferência no computador:</div>
+      <div class="small"><b>Sem configurar:</b> mapa, rádios, podcasts e TV já funcionam. <b>Com o serviço:</b> busca de endereço, rota com voz, notícias e tempo da sua cidade. O iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte. É gratuito, na sua própria conta Google, e leva uns 5 minutos — faça no computador. Em aparelhos novos, busca e rota tentam funcionar direto, sem o serviço; as notícias continuam precisando dele.</div>
       <ol class="steps">
-        <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie todo o texto.</li>
-        <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o que houver, cole e salve.</li>
-        <li><b>Configurações do projeto</b> (engrenagem) → <b>Propriedades do script</b> → adicione <b>CHAVE</b> com uma senha curta sua (ex.: 8 letras e números).</li>
-        <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize (em “app não verificado”: Avançado → Acessar).</li>
-        <li>Copie o <b>URL do app da Web</b>, cole abaixo junto com a sua chave e toque em <b>Testar</b>.</li>
+        <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie <b>todo</b> o texto, do início ao fim.</li>
+        <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o código que vem pronto, cole o texto copiado e salve (ícone de disquete).</li>
+        <li><b>Obrigatório:</b> <b>Configurações do projeto</b> (engrenagem) → <b>Propriedades do script</b> → <b>Adicionar propriedade</b>: Propriedade <b>CHAVE</b>, Valor: uma senha curta sua (ex.: 8 letras e números) → <b>Salvar</b>. Sem essa chave o serviço não responde a ninguém. Anote a chave, você vai digitá-la no tablet.</li>
+        <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize. Se aparecer “O Google não verificou este app”: toque em <b>Avançado → Acessar</b> (o app é seu, foi você quem criou).</li>
+        <li>Copie o <b>URL do app da Web</b> (começa com <b>https://script.google.com/macros/s/</b> e termina com <b>/exec</b>), cole no campo abaixo junto com a <b>mesma chave do passo 3</b> e toque em <b>Testar</b>. Tem que aparecer <b>“✓ Funcionando”</b>.</li>
       </ol>
+      <div class="small"><b>Se der erro:</b><br>• “Chave incorreta” ou “acesso negado”: a chave no tablet é diferente da que está no Google. Confira letra por letra.<br>• “Sem resposta”: o endereço está incompleto ou a implantação não foi feita. Refaça o passo 4 e copie o URL de novo.<br>• “Serviço sem chave configurada”: falta criar a CHAVE no passo 3.</div>
       <div class="small">Já configurou num computador? Preencha lá e toque em <b>Gerar link</b>: abrindo o link no tablet, ele fica configurado sem digitar.</div>
       <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
-      <div class="small" style="margin-top:8px">Chave de acesso (protege o serviço; fica só neste iPad):</div>
+      <div class="small" style="margin-top:8px">Chave de acesso (a mesma do passo 3; protege o serviço e fica só neste iPad):</div>
       <input class="srch wide" id="sKey" type="text" placeholder="chave" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button><button class="btn" id="bProxyLink">Gerar link</button>
       <div class="small" id="proxyMsg"></div>
@@ -580,9 +580,10 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   if (S.follow == null) S.follow = true;
   if (S.voice == null) S.voice = true;
   if (S.hup == null) S.hup = true;
-  // serviço de rotas (Google Apps Script na conta do André); pode ser trocado nos Ajustes
-  var PROXY_PADRAO = 'https://script.google.com/macros/s/AKfycbzxJ0ESTxqskm6VpPQ2RCDS3xEeH0IsKBCjG0SpZlCn627k33OiyRErCzQf1U62KXqZlw/exec';
-  if (S.proxy == null) S.proxy = PROXY_PADRAO;
+  // serviço de rotas (Google Apps Script): cada pessoa usa o seu próprio,
+  // configurado em Ajustes → Avançado. Nenhum endereço vem embutido no site,
+  // para o serviço de ninguém ficar exposto no GitHub.
+  if (S.proxy == null) S.proxy = '';
   function saveS() { lsSet('cx_set', S); }
 
   var diagL = {};
@@ -930,10 +931,10 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     var ch = $('proxyToggle').querySelector('.chev'); if (ch) ch.textContent = '⌄';
     setTimeout(function () { try { $('setBox').scrollTop = $('proxyToggle').offsetTop - 20; } catch (e) {} }, 60);
   }
-  var HELP_TXT = 'Rotas e notícias usam um serviço gratuito na sua conta Google. <b>Toque aqui para ver como configurar</b> (uns 5 minutos).';
+  var HELP_TXT = 'Busca, rotas e notícias precisam de um serviço gratuito na sua conta Google. <b>Toque aqui e siga o passo a passo</b> (uns 5 minutos, no computador). Mapa, rádios, podcasts e TV já funcionam sem ele.';
   function svcErr(j, err) {
     var e = err || (j && j.error) || '';
-    return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : e;
+    return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : /sem chave configurada/.test(e) ? 'falta criar a CHAVE no Google — veja o passo 3 em Ajustes → Avançado' : e;
   }
   // junta caminhos alternativos de outra fonte, descartando os que são quase o mesmo trajeto
   function overlap(a, b) {
@@ -953,47 +954,55 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     }
     return out;
   }
+  // Modo direto (aparelhos novos): tenta o serviço primeiro quando configurado;
+  // se ele falhar, tenta direto, sem serviço. No iPad velho o direto não funciona
+  // (certificados), então ele cai no guia de configuração.
   function getRoutes(from, to, cb) {
+    function direto() {
+      var q = { locations: [{ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }], costing: 'auto', alternates: 2,
+        directions_options: { language: 'pt-BR', units: 'kilometers' } };
+      xhrJSON('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 20000, function (j, err) {
+        var r = j ? parseValhalla(j) : [];
+        if (r.length) { netOk(); diag('route', 'Rotas: Valhalla direto ok.'); }
+        else diag('route', 'Rotas: Valhalla direto falhou (' + (err || 'sem rota') + '). Configure o serviço de rotas nos Ajustes.');
+        cb(r, err);
+      });
+    }
     if (proxyUrl()) {
       jsonp(svc('a=route&flat=' + from[0] + '&flon=' + from[1] + '&tlat=' + to[0] + '&tlon=' + to[1]), 30000, function (j, err) {
         var r = [];
         if (j && j.data) r = j.src === 'osrm' ? parseOsrm(j.data) : parseValhalla(j.data);
         if (j && j.osrm) r = mergeAlt(r, parseOsrm(j.osrm));
-        if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); }
-        else diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + ').');
-        cb(r, svcErr(j, err));
+        if (r.length) { netOk(); diag('route', 'Rotas: ok pelo serviço de rotas (' + j.src + ').'); cb(r, svcErr(j, err)); }
+        else { diag('route', 'Rotas: serviço de rotas falhou (' + (svcErr(j, err) || 'sem rota') + '); tentando direto.'); direto(); }
       });
       return;
     }
-    var q = { locations: [{ lat: from[0], lon: from[1] }, { lat: to[0], lon: to[1] }], costing: 'auto', alternates: 2,
-      directions_options: { language: 'pt-BR', units: 'kilometers' } };
-    xhrJSON('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 20000, function (j, err) {
-      var r = j ? parseValhalla(j) : [];
-      if (r.length) { netOk(); diag('route', 'Rotas: Valhalla direto ok.'); }
-      else diag('route', 'Rotas: Valhalla direto falhou (' + (err || 'sem rota') + '). Configure o serviço de rotas nos Ajustes.');
-      cb(r, err);
-    });
+    direto();
   }
   function geocode(q, cb) {
     var c = pos || (map ? [map.getCenter().lat, map.getCenter().lng] : [-31.77, -52.34]);
-    if (proxyUrl() && !S.key) { diag('geo', 'Busca: serviço sem chave de acesso.'); cb(null, 'NOPROXY'); return; }
+    function direto() {
+      var vb = (c[1] - 0.6) + ',' + (c[0] + 0.6) + ',' + (c[1] + 0.6) + ',' + (c[0] - 0.6);
+      xhrJSON('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR&viewbox=' + vb + '&q=' + encodeURIComponent(q), 15000, function (j, err) {
+        if (j && j.length != null) {
+          netOk(); diag('geo', 'Busca de endereço: direto ok.');
+          cb(j.map(function (r) { var p = String(r.display_name).split(', '); return { n: p[0], sub: p.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon }; }));
+          return;
+        }
+        diag('geo', 'Busca direta falhou (' + err + '). Configure o serviço de rotas nos Ajustes.');
+        cb(null, 'NOPROXY');
+      });
+    }
+    if (proxyUrl() && !S.key) { diag('geo', 'Busca: serviço sem chave de acesso; tentando direto.'); direto(); return; }
     if (proxyUrl()) {
       jsonp(svc('a=geo&lat=' + c[0] + '&lon=' + c[1] + '&q=' + encodeURIComponent(q)), 30000, function (j, err) {
         if (j && j.results) { netOk(); diag('geo', 'Busca de endereço: ok pelo serviço de rotas.'); cb(j.results); }
-        else { diag('geo', 'Busca: serviço de rotas falhou (' + svcErr(j, err) + ').'); cb(null, svcErr(j, err)); }
+        else { diag('geo', 'Busca: serviço de rotas falhou (' + svcErr(j, err) + '); tentando direto.'); direto(); }
       });
       return;
     }
-    var vb = (c[1] - 0.6) + ',' + (c[0] + 0.6) + ',' + (c[1] + 0.6) + ',' + (c[0] - 0.6);
-    xhrJSON('https://nominatim.openstreetmap.org/search?format=json&limit=7&countrycodes=br&accept-language=pt-BR&viewbox=' + vb + '&q=' + encodeURIComponent(q), 15000, function (j, err) {
-      if (j && j.length != null) {
-        netOk(); diag('geo', 'Busca de endereço: direto ok.');
-        cb(j.map(function (r) { var p = String(r.display_name).split(', '); return { n: p[0], sub: p.slice(1, 4).join(', '), lat: +r.lat, lon: +r.lon }; }));
-        return;
-      }
-      diag('geo', 'Busca direta falhou (' + err + '). Configure o serviço de rotas nos Ajustes.');
-      cb(null, 'NOPROXY');
-    });
+    direto();
   }
 
   var destRes = [], destSel = null, routes = [], routeSel = 0, routeLayers = [], pinMk = null, nav = null;
@@ -2007,7 +2016,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   function updProxyState(t) { $('proxyState').textContent = t || (svcReady() ? 'Configurado' : 'Não configurado'); }
   updProxyState();
   function saveProxy() {
-    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '') || PROXY_PADRAO;
+    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '') || '';
     if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
     S.proxy = v; S.key = $('sKey').value.replace(/\s/g, ''); saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
   }
@@ -2035,7 +2044,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.6';
+  var APP_VER = '3.7';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
