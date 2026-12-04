@@ -1528,7 +1528,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       if (line.indexOf('#EXTINF:') === 0) {
         m = /tvg-logo="([^"]*)"/.exec(line); logo = m ? m[1] : '';
         m = /group-title="([^"]*)"/.exec(line); grp = m ? m[1] : '';
-        virg = line.lastIndexOf(',');
+        virg = line.indexOf(',');
         name = virg >= 0 ? line.slice(virg + 1).replace(/^\s+|\s+$/g, '') : '';
         continue;
       }
