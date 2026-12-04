@@ -84,3 +84,7 @@ podcasts Apple · tempo Open-Meteo e MET Norway · alertas INMET · notícias de
 
 Projeto pessoal e sem fins lucrativos. Os serviços gratuitos usados têm regras próprias de uso; para uso comercial,
 seria preciso contratar planos adequados.
+
+## Licença
+
+Licença MIT (veja o arquivo [LICENSE](LICENSE)): pode usar, copiar, modificar e distribuir, mantendo os créditos ao autor.
