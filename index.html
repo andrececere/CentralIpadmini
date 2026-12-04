@@ -26,7 +26,7 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 .ic svg{width:100%;height:100%}
 .dk .ic{width:30px;height:30px}
 .dk.on:before{content:"";position:absolute;left:-12px;top:16px;width:4px;height:30px;border-radius:2px;background:#fff}
-#bHome{background:#3b6ff5}#bRadio{background:#e53935}#bPod{background:#8e44ad}#bTv{background:#0f9d8a}#bSet{background:#555}
+#bHome{background:#3b6ff5}#bRadio{background:#e53935}#bPod{background:#8e44ad}#bTv{background:#0f9d8a}#bYt{background:#ff0000}#bSet{background:#555}
 #s-tv .head{height:166px}
 #s-tv .list{top:170px}
 #s-tv .row.dim{opacity:.5}
@@ -41,6 +41,11 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #tvBar.hide{opacity:0}
 #tvClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
 #tvMsg{position:absolute;z-index:2002;left:0;right:0;top:45%;text-align:center;color:#ccc;font-size:17px;pointer-events:none}
+#ytP{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:2002;background:#000}
+#ytBar{position:absolute;left:0;right:0;top:0;z-index:2003;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 120px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytBox{position:absolute;left:0;right:0;top:64px;bottom:0}
+#ytBox iframe{width:100%;height:100%;border:0}
+#ytClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
 #dots{position:absolute;bottom:10px;left:0;right:0;font-size:11px;color:#aaa;line-height:1.7}
 .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#c0392b;margin-right:4px}
 .dot.ok{background:#2ecc71}
@@ -342,6 +347,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <button class="dk" id="bRadio" data-s="radio"><span class="ic" data-ic="radio"></span></button>
   <button class="dk" id="bPod" data-s="pod"><span class="ic" data-ic="mic"></span></button>
   <button class="dk" id="bTv" data-s="tv"><span class="ic" data-ic="tv"></span></button>
+  <button class="dk" id="bYt" data-s="yt" style="display:none"><span class="ic" data-ic="yt"></span></button>
   <button class="dk" id="bSet" data-s="set"><span class="ic" data-ic="sliders"></span></button>
   <div id="dots"><span class="dot" id="dNet"></span>Internet<br><span class="dot" id="dGps"></span>GPS</div>
 </div>
@@ -423,6 +429,16 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 </div>
 <div id="tvP"><div id="tvMsg"></div><div id="tvBar"><span id="tvName"></span><button id="tvMin">Minimizar</button><button id="tvClose">Fechar</button></div></div>
 <button id="tvX">✕</button>
+
+<!-- YouTube (só aparelhos novos: o botão nem aparece no iPad mini 1) -->
+<div class="scr" id="s-yt">
+  <div class="head">
+    <h1>YouTube</h1>
+    <input class="srch" id="yq" type="search" placeholder="Buscar vídeo" autocomplete="off" autocorrect="off">
+  </div>
+  <div class="list" id="yList"></div>
+</div>
+<div id="ytP"><div id="ytBar"><span id="ytName"></span><button id="ytClose">Fechar</button></div><div id="ytBox"></div></div>
 <div class="scr" id="s-pod">
   <div class="head">
     <h1 id="pTitle">Podcasts</h1>
@@ -514,7 +530,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     <a class="srow tap" href="https://instagram.com/andrececere" target="_blank">Instagram<span class="chev">›</span><span class="sval">@andrececere</span></a>
   </div>
   <div class="sfoot">Mapas © colaboradores do OpenStreetMap, CARTO e Esri · Rotas: Valhalla/OSRM (FOSSGIS) ·
-  Rádios: Radio Browser · Podcasts: Apple · Tempo: Open-Meteo e MET Norway · Alertas: INMET · Notícias: cada veículo de origem · Leaflet.</div>
+  Rádios: Radio Browser · Podcasts: Apple · Tempo: Open-Meteo e MET Norway · Alertas: INMET · Notícias: cada veículo de origem · vídeos YouTube · Leaflet.</div>
 </div></div></div>
 
 <audio id="au" preload="none"></audio>
@@ -544,6 +560,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   var ICON = {
     home: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="currentColor"/>',
     tv: '<rect x="3" y="6" width="18" height="12" rx="2.5"' + SW + '/><path d="M9 21h6M8 3l4 3 4-3"' + SW + '/>',
+    yt: '<rect x="2.5" y="5" width="19" height="14" rx="4" fill="currentColor"/><path d="M10 9.3v5.4l4.8-2.7z" fill="#000"/>',
     radio: '<rect x="3" y="8" width="18" height="12" rx="2.5"' + SW + '/><path d="M7 8 17 3"' + SW + '/><circle cx="15.5" cy="14" r="2.7" fill="currentColor"/><path d="M6.5 12h3.5M6.5 16h3.5"' + SW + '/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7"' + SW + '/>',
     sliders: '<path d="M5 4v16M12 4v16M19 4v16"' + SW + '/><circle cx="5" cy="14" r="2.7" fill="currentColor"/><circle cx="12" cy="8" r="2.7" fill="currentColor"/><circle cx="19" cy="16" r="2.7" fill="currentColor"/>',
@@ -633,6 +650,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     if (s === 'radio') renderRadios();
     if (s === 'pod' && !podView) renderSubs();
     if (s === 'tv') renderTv();
+    if (s === 'yt') renderYt(); else ytClose();
     placeMini();
   }
   each(qa('.dk'), function (el) { on(el, 'click', function () { show(el.getAttribute('data-s')); }); });
@@ -1511,6 +1529,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   /* ---------- TV: canais gratuitos 24h (lista do robô, só carrega quando a aba abre) ----------
      O vídeo só existe enquanto está aberto; ao fechar, é removido e libera a memória. */
   var OLDIOS = /(iPad|iPhone|iPod).* OS [5-9]_/.test(navigator.userAgent), tvOk = 0;
+  if (!OLDIOS) { var bYt = $('bYt'); if (bYt) bYt.style.display = ''; }
   var tv = null, tvCats = [], tvCat = '', tvView = [], tvShown = 60, tvEl = null, tvHide = null, tvHttp = false;
   function tvFavs() { return lsGet('cx_tvfav', []); }
   /* ---------- TV: listas m3u do usuário (só no aparelho dele, nada vai para o catálogo) ----------
@@ -1765,6 +1784,93 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on($('tvMin'), 'click', function () { tvMini(); show('home'); });
   on($('tvX'), 'click', tvClose);
   on($('tvClose'), 'click', tvClose);
+
+  /* ---------- YouTube: só aparelhos novos (o botão nem aparece no iPad mini 1) ----------
+     Sem API e sem chave: só o player oficial do YouTube (embed). Os vídeos são do usuário
+     e ficam guardados só no aparelho dele (localStorage cx_yt).
+     Por que as funções não estão dentro de um bloco if (!OLDIOS)? O script roda em modo
+     estrito, e nele uma função declarada dentro de bloco só existe dentro do bloco. Então
+     cada função confere OLDIOS no início, e as ligações de botões ficam dentro do if. */
+  var YT_MAX = 30, ytMsgTxt = '', ytL = '', ytN = '';
+  function ytVideos() { var l = lsGet('cx_yt', []); return (l instanceof Array) ? l : []; }
+  function ytIdFromLink(u) {
+    u = String(u || '').replace(/^\s+|\s+$/g, '');
+    var m, id = '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(u)) return u;
+    m = /[?&]v=([A-Za-z0-9_-]{11})/.exec(u); if (m) id = m[1];
+    if (!id) { m = /youtu\.be\/([A-Za-z0-9_-]{11})/.exec(u); if (m) id = m[1]; }
+    if (!id) { m = /\/(shorts|live|embed)\/([A-Za-z0-9_-]{11})/.exec(u); if (m) id = m[2]; }
+    return id;
+  }
+  function ytMsg(t) { ytMsgTxt = t; var m = $('ytMsg'); if (m) m.textContent = t; }
+  function renderYt() {
+    if (OLDIOS) return;
+    var eL = $('ytL'); if (eL) ytL = eL.value;
+    var eN = $('ytN'); if (eN) ytN = eN.value;
+    var q = norm($('yq').value.replace(/^\s+|\s+$/g, '')), vids = ytVideos(), out = [], i, v, html = '';
+    html = '<div class="addf"><input id="ytL" placeholder="Link do vídeo ou da live do YouTube" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(ytL) + '">' +
+      '<input id="ytN" placeholder="Nome (opcional)" autocomplete="off" value="' + esc(ytN) + '">' +
+      '<button id="ytAddBtn">Adicionar</button>' +
+      '<div class="small" id="ytMsg">' + esc(ytMsgTxt) + '</div>' +
+      '<div class="small">Só o player oficial do YouTube. No máximo ' + YT_MAX + ' vídeos. Alguns navegadores pedem um toque para começar o vídeo.</div></div>';
+    for (i = 0; i < vids.length; i++) {
+      if (q && norm(vids[i].title).indexOf(q) < 0) continue;
+      out.push(i);
+    }
+    for (i = 0; i < out.length; i++) {
+      v = vids[out[i]];
+      html += '<div class="row" data-y="' + out[i] + '"><div class="ri">▶</div>' +
+        '<div class="rt">' + esc(v.title) + '</div><div class="rs">YouTube</div>' +
+        '<button class="rf" data-yrm="' + out[i] + '" style="color:#f66;font-size:15px;width:64px">Remover</button></div>';
+    }
+    if (!out.length) html += '<div class="msg">' + (vids.length ? 'Nenhum vídeo com essa busca.' : 'Você ainda não adicionou nenhum vídeo. Cole o link acima.') + '</div>';
+    $('yList').innerHTML = html;
+    var ab = $('ytAddBtn'); if (ab) on(ab, 'click', function () {
+      var link = $('ytL').value, nome = $('ytN').value.replace(/^\s+|\s+$/g, '');
+      ytL = link; ytN = nome;
+      var id = ytIdFromLink(link);
+      if (!id) { ytMsg('Não reconheci esse link. Cole o link do vídeo (ex.: youtube.com/watch?v=… ou youtu.be/…).'); return; }
+      var l = ytVideos(), k;
+      for (k = 0; k < l.length; k++) if (l[k].id === id) { ytMsg('Esse vídeo já está na lista.'); return; }
+      if (l.length >= YT_MAX) { ytMsg('Só cabem ' + YT_MAX + ' vídeos. Remova um antes de adicionar outro.'); return; }
+      l.unshift({ id: id, title: nome || 'Vídeo do YouTube' });
+      lsSet('cx_yt', l); ytL = ''; ytN = '';
+      ytMsg('Vídeo adicionado.'); renderYt();
+    });
+  }
+  function ytOpen(v) {
+    if (OLDIOS || !v) return;
+    if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
+    tvClose();
+    ytClose();
+    $('ytName').textContent = v.title;
+    var f = document.createElement('iframe');
+    f.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0');
+    f.setAttribute('allowfullscreen', '');
+    f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+    $('ytBox').appendChild(f);
+    $('ytP').style.display = 'block';
+  }
+  function ytClose() {
+    var b = $('ytBox'); if (b) b.innerHTML = '';
+    var q = $('ytP'); if (q) q.style.display = 'none';
+  }
+  if (!OLDIOS) {
+    var yqT = null;
+    on($('yq'), 'input', function () { clearTimeout(yqT); yqT = setTimeout(renderYt, 250); });
+    on($('yq'), 'keydown', function (e) { if (e.keyCode === 13) this.blur(); });
+    on($('yList'), 'click', function (e) {
+      var t = e.target, rm = t.getAttribute && t.getAttribute('data-yrm');
+      if (rm != null) {
+        var l = ytVideos();
+        l.splice(+rm, 1); lsSet('cx_yt', l);
+        ytMsg('Vídeo removido.'); renderYt(); return;
+      }
+      while (t && t !== this && !(t.getAttribute && t.getAttribute('data-y') != null)) t = t.parentNode;
+      if (t && t !== this) ytOpen(ytVideos()[+t.getAttribute('data-y')]);
+    });
+    on($('ytClose'), 'click', ytClose);
+  }
   var rqT = null;
   on($('rq'), 'input', function () { clearTimeout(rqT); rShown = 60; rqT = setTimeout(renderRadios, 250); });
   on($('rq'), 'keydown', function (e) { if (e.keyCode === 13) { this.blur(); renderRadios(); } });
@@ -2161,7 +2267,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.8';
+  var APP_VER = '3.9';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
