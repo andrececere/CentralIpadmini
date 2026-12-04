@@ -13,6 +13,7 @@ Depois, no Safari: **Compartilhar → Adicionar à Tela de Início** para abrir 
 - 📻 Rádios ao vivo, com busca e favoritas (mais de 1.500 rádios brasileiras)
 - 🎙 Podcasts, com busca, assinaturas e “continuar de onde parou”
 - 📺 TV ao vivo (canais gratuitos em português) — e dá para adicionar as suas próprias listas de canais (.m3u), veja abaixo
+- ▶️ YouTube (só em aparelhos novos) — vídeos e lives que você adicionar, veja abaixo
 
 ### Suas próprias listas de TV (.m3u)
 
@@ -22,6 +23,10 @@ Na aba **TV → Minhas listas**, você pode adicionar canais de uma lista sua:
 2. Se não der para ler o endereço (alguns sites não deixam), copie o conteúdo da lista, cole no campo de texto e toque em **Salvar lista colada**.
 
 Os canais da lista aparecem com a busca e a ★ funcionando igual aos canais oficiais. Só use listas suas ou gratuitas e legais. Limites para não pesar no iPad antigo: no máximo **3 listas** e **500 canais por lista** (se passar, só os 500 primeiros são salvos). Alguns canais podem não abrir no iPad antigo, dependendo do formato do vídeo — nesse caso, o canal aparece apagado com o aviso “pode não abrir neste aparelho”.
+
+### YouTube (só em aparelhos novos)
+
+Em aparelhos novos aparece um botão **YouTube** no menu (no iPad mini 1 ele nem aparece, porque o YouTube não funciona no iOS 9). Na aba, cole o link de um vídeo ou de uma live e toque em **Adicionar** — no máximo 30 vídeos. Toque num vídeo para assistir em tela cheia, com o player oficial do YouTube. Para remover, toque em **Remover** ao lado do vídeo.
 - 🌗 Tema claro, escuro ou automático (pelo pôr do sol)
 - 🌤 Tempo e alertas de **Pelotas/RS** (padrão do projeto)
 
@@ -74,7 +79,7 @@ para você mesmo por e-mail): ele já fica configurado, sem digitar endereços l
 - Ajustes do iPad → Geral → **Bloqueio Automático → Nunca**, para a tela não apagar no carro.
 - Segure o dedo num ponto do mapa para traçar rota até ele.
 - O volume é pelos botões do tablet.
-- YouTube e apps de música não funcionam no iOS 9; por isso a Central usa rádios e podcasts.
+- YouTube não funciona no iOS 9 — por isso a aba YouTube só aparece em aparelhos novos (não aparece no iPad mini 1).
 
 ## Versões de reserva
 
