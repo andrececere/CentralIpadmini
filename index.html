@@ -438,7 +438,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 <div class="scr" id="s-yt">
   <div class="head">
     <h1>YouTube</h1>
-    <input class="srch" id="yq" type="search" placeholder="Buscar vídeo" autocomplete="off" autocorrect="off">
+    <input class="srch" id="yq" type="search" placeholder="Buscar nos meus vídeos" autocomplete="off" autocorrect="off">
+    <span class="chip" id="yGo">Buscar</span>
   </div>
   <div class="list" id="yList"></div>
 </div>
@@ -1797,7 +1798,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
      Por que as funções não estão dentro de um bloco if (!OLDIOS)? O script roda em modo
      estrito, e nele uma função declarada dentro de bloco só existe dentro do bloco. Então
      cada função confere OLDIOS no início, e as ligações de botões ficam dentro do if. */
-  var YT_MAX = 30, ytMsgTxt = '', ytL = '', ytN = '';
+  var YT_MAX = 30, ytMsgTxt = '', ytL = '', ytN = '', ytAdding = false;
+  function ytLimparForm() { ytL = ''; ytN = ''; var a = $('ytL'); if (a) a.value = ''; var b = $('ytN'); if (b) b.value = ''; }
   function ytVideos() { var l = lsGet('cx_yt', []); return (l instanceof Array) ? l : []; }
   function ytIdFromLink(u) {
     u = String(u || '').replace(/^\s+|\s+$/g, '');
@@ -1814,7 +1816,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     var eL = $('ytL'); if (eL) ytL = eL.value;
     var eN = $('ytN'); if (eN) ytN = eN.value;
     var q = norm($('yq').value.replace(/^\s+|\s+$/g, '')), vids = ytVideos(), out = [], i, v, html = '';
-    html = '<div class="addf"><input id="ytL" placeholder="Link do vídeo ou da live do YouTube" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(ytL) + '">' +
+    html = '<div class="small">Como usar: 1. Ache o vídeo no app do YouTube e copie o link. 2. Cole o link aqui e toque em Adicionar. 3. Toque no vídeo na lista para assistir.</div>' +
+      '<div class="small">A busca acima procura só nos vídeos que você já adicionou — para achar um vídeo novo, busque no app do YouTube.</div>' +
+      '<div class="addf"><input id="ytL" placeholder="Link do vídeo ou da live do YouTube" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(ytL) + '">' +
       '<input id="ytN" placeholder="Nome (opcional)" autocomplete="off" value="' + esc(ytN) + '">' +
       '<button id="ytAddBtn">Adicionar</button>' +
       '<div class="small" id="ytMsg">' + esc(ytMsgTxt) + '</div>' +
@@ -1839,9 +1843,25 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       var l = ytVideos(), k;
       for (k = 0; k < l.length; k++) if (l[k].id === id) { ytMsg('Esse vídeo já está na lista.'); return; }
       if (l.length >= YT_MAX) { ytMsg('Só cabem ' + YT_MAX + ' vídeos. Remova um antes de adicionar outro.'); return; }
-      l.unshift({ id: id, title: nome || 'Vídeo do YouTube' });
-      lsSet('cx_yt', l); ytL = ''; ytN = '';
-      ytMsg('Vídeo adicionado.'); renderYt();
+      if (ytAdding) return;
+      if (nome) {
+        l.unshift({ id: id, title: nome });
+        lsSet('cx_yt', l);
+        ytLimparForm(); ytMsg('Vídeo adicionado.'); renderYt(); return;
+      }
+      ytAdding = true;
+      ytMsg('Buscando nome do vídeo…');
+      var lk = link.replace(/^\s+|\s+$/g, '');
+      if (/^[A-Za-z0-9_-]{11}$/.test(lk)) lk = 'https://www.youtube.com/watch?v=' + lk;
+      xhrTexto('https://www.youtube.com/oembed?url=' + encodeURIComponent(lk) + '&format=json', 10000, function (t, err) {
+        ytAdding = false;
+        var tit = '';
+        if (t) { try { var j = JSON.parse(t); if (j && j.title) tit = String(j.title); } catch (e) {} }
+        var l2 = ytVideos(), k2, dup = false;
+        for (k2 = 0; k2 < l2.length; k2++) if (l2[k2].id === id) dup = true;
+        if (!dup && l2.length < YT_MAX) { l2.unshift({ id: id, title: tit || 'Vídeo do YouTube' }); lsSet('cx_yt', l2); }
+        ytLimparForm(); ytMsg(dup ? 'Esse vídeo já está na lista.' : 'Vídeo adicionado.'); renderYt();
+      });
     });
   }
   // mini player igual ao da TV: só muda tamanho/posição do quadro, o iframe não é recriado e o vídeo continua tocando
@@ -1894,7 +1914,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   if (!OLDIOS) {
     var yqT = null;
     on($('yq'), 'input', function () { clearTimeout(yqT); yqT = setTimeout(renderYt, 250); });
-    on($('yq'), 'keydown', function (e) { if (e.keyCode === 13) this.blur(); });
+    on($('yq'), 'keydown', function (e) { if (e.keyCode === 13) { clearTimeout(yqT); renderYt(); this.blur(); } });
+    on($('yGo'), 'click', function () { clearTimeout(yqT); renderYt(); var y = $('yq'); if (y) y.blur(); });
     on($('yList'), 'click', function (e) {
       var t = e.target, rm = t.getAttribute && t.getAttribute('data-yrm');
       if (rm != null) {
@@ -2306,7 +2327,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.10';
+  var APP_VER = '3.11';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
