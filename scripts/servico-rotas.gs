@@ -14,7 +14,10 @@
  *     - Quem pode acessar: Qualquer pessoa
  *  4. Clique em "Implantar", autorize com sua conta e copie o "URL do app da Web".
  *  5. (Proteção, obrigatória) Configurações do projeto > Propriedades do script > adicione CHAVE com uma senha curta. Sem ela, o serviço não responde a ninguém.
- *  5b. (Opcional, só para buscar vídeos no YouTube na Central) Crie também a propriedade YTKEY com uma chave
+ *  5b. (Opcional, só para a TV por Xtream na Central) Nada a configurar aqui: o endereço,
+ *      o usuário e a senha do provedor ficam só no aparelho e são enviados junto com
+ *      cada pedido; a senha nunca volta na resposta.
+ *  5c. (Opcional, só para buscar vídeos no YouTube na Central) Crie também a propriedade YTKEY com uma chave
  *      da YouTube Data API v3 — o passo a passo completo está no README, na seção "Buscar no YouTube".
  *      Sem a YTKEY, o resto do serviço funciona normal e a aba YouTube só mostra os vídeos salvos.
  *  6. Na Central, em Ajustes > Avançado, cole o endereço e a mesma chave e toque em Testar.
@@ -49,8 +52,9 @@ function doGet(e) {
     else if (p.a === 'rss') out = rss((e.parameters && e.parameters.u) || [], +p.n || 25);
     else if (p.a === 'wx') out = weather(parseFloat(p.lat), parseFloat(p.lon));
     else if (p.a === 'final') out = finalUrl(p.u || '');
+    else if (p.a === 'xt') out = xt(p.h || '', p.u || '', p.p || '', p.ac || '', p.cat || '');
     else if (p.a === 'yt') out = ytSearch(p.q || '');
-    else out = { ok: true, servico: 'Central rotas', versao: 4 };
+    else out = { ok: true, servico: 'Central rotas', versao: 5 };
   } catch (err) {
     out = { error: String(err) };
   }
@@ -133,6 +137,24 @@ function route(flat, flon, tlat, tlon) {
     try { out.osrm = fetchJson(u); } catch (e2) {}
   }
   return out;
+}
+
+/* ---------- Xtream Codes (TV ao vivo por categoria) ----------
+   O painel do provedor responde a player_api.php. A senha do provedor vem junto
+   com o pedido, é usada só para buscar no painel e NUNCA volta na resposta.
+   Só TV ao vivo — sem VOD (filmes e séries). */
+function xt(h, u, p, ac, cat) {
+  h = String(h || '').replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(h)) h = 'http://' + h;
+  if (!h || !u || !p) return { error: 'falta endereço, usuário ou senha' };
+  var isStreams = (ac === 'streams' || ac === 'get_live_streams');
+  var url = h + '/player_api.php?username=' + encodeURIComponent(u) + '&password=' + encodeURIComponent(p) +
+    '&action=' + (isStreams ? 'get_live_streams' : 'get_live_categories');
+  if (isStreams) url += '&category_id=' + encodeURIComponent(cat || '');
+  var j;
+  try { j = fetchJson(url); } catch (e) { return { error: 'não consegui falar com o provedor' }; }
+  if (!j || !(j instanceof Array)) return { error: 'provedor recusou o acesso' };
+  return { data: j };
 }
 
 /* ---------- Busca de vídeos no YouTube (opcional) ----------
