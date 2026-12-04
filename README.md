@@ -12,6 +12,7 @@ Depois, no Safari: **Compartilhar → Adicionar à Tela de Início** para abrir 
 - 🗺 Mapa com sua posição e velocímetro (precisa de iPad com GPS, como os modelos com chip de celular)
 - 📻 Rádios ao vivo, com busca e favoritas (mais de 1.500 rádios brasileiras)
 - 🎙 Podcasts, com busca, assinaturas e “continuar de onde parou”
+- 📺 TV ao vivo (canais gratuitos em português)
 - 🌗 Tema claro, escuro ou automático (pelo pôr do sol)
 - 🌤 Tempo e alertas de **Pelotas/RS** (padrão do projeto)
 
@@ -27,18 +28,25 @@ ninguém usa a conta de ninguém.
 
 ### Passo a passo (uns 5 minutos, de preferência no computador)
 
-1. Abra o arquivo [`scripts/servico-rotas.gs`](scripts/servico-rotas.gs) deste repositório e copie **todo** o texto.
-2. Acesse **https://script.google.com** → **Novo projeto** → apague o que houver no editor, cole e salve.
-3. Clique na **engrenagem (Configurações do projeto)** → **Propriedades do script** → **Adicionar propriedade**:
+1. Abra o arquivo [`scripts/servico-rotas.gs`](scripts/servico-rotas.gs) deste repositório e copie **todo** o texto, do início ao fim.
+2. Acesse **https://script.google.com** → **Novo projeto** → apague o código que vem pronto, cole o texto copiado e salve.
+3. **Obrigatório:** clique na **engrenagem (Configurações do projeto)** → **Propriedades do script** → **Adicionar propriedade**:
    - Propriedade: `CHAVE`
    - Valor: uma senha curta sua (ex.: 8 letras e números) → **Salvar**
+   
+   Sem essa chave o serviço não responde a ninguém. Anote a chave, você vai digitá-la no tablet.
 4. Clique em **Implantar → Nova implantação** → engrenagem → **App da Web**:
    - Executar como: **Eu**
    - Quem pode acessar: **Qualquer pessoa**
    - **Implantar** e autorize. Se aparecer “O Google não verificou este app”: **Avançado → Acessar** (o app é seu).
-5. Copie o **URL do app da Web** (começa com `https://script.google.com/macros/s/`).
-6. Na Central: **Ajustes → Avançado → Serviço de rotas, notícias e tempo** → cole o endereço e a sua chave →
-   **Salvar** → **Testar**. Deve aparecer “✓ Funcionando”.
+5. Copie o **URL do app da Web** (começa com `https://script.google.com/macros/s/` e termina com `/exec`).
+6. Na Central: **Ajustes → Avançado → Serviço de rotas, notícias e tempo** → cole o endereço e a **mesma chave do passo 3** →
+   **Salvar** → **Testar**. Tem que aparecer “✓ Funcionando”.
+
+**Se der erro:**
+- “Chave incorreta” ou “acesso negado”: a chave no tablet é diferente da que está no Google. Confira letra por letra.
+- “Sem resposta”: o endereço está incompleto ou a implantação não foi feita. Refaça o passo 4 e copie o URL de novo.
+- “Serviço sem chave configurada”: falta criar a CHAVE no passo 3.
 
 **Dica:** se configurou num computador, toque em **Gerar link** e abra esse link no tablet (por exemplo, enviando
 para você mesmo por e-mail): ele já fica configurado, sem digitar endereços longos. O link contém a sua chave — não publique.

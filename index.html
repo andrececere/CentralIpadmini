@@ -475,18 +475,18 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   <div class="grp">
     <div class="srow tap" id="proxyToggle">Serviço de rotas, notícias e tempo<span class="chev">›</span><span class="sval" id="proxyState"></span></div>
     <div id="proxyBox" class="sin" style="display:none">
-      <div class="small">Rotas, notícias e o tempo da sua cidade usam um <b>serviço gratuito na sua própria conta Google</b>
-      (o iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte). Cada pessoa cria o seu — leva uns 5 minutos, de preferência no computador:</div>
+      <div class="small"><b>Sem configurar:</b> mapa, rádios, podcasts e TV já funcionam. <b>Com o serviço:</b> busca de endereço, rota com voz, notícias e tempo da sua cidade. O iOS 9 não consegue acessar esses serviços sozinho, e o Google faz a ponte. É gratuito, na sua própria conta Google, e leva uns 5 minutos — faça no computador:</div>
       <ol class="steps">
-        <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie todo o texto.</li>
-        <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o que houver, cole e salve.</li>
-        <li><b>Configurações do projeto</b> (engrenagem) → <b>Propriedades do script</b> → adicione <b>CHAVE</b> com uma senha curta sua (ex.: 8 letras e números).</li>
-        <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize (em “app não verificado”: Avançado → Acessar).</li>
-        <li>Copie o <b>URL do app da Web</b>, cole abaixo junto com a sua chave e toque em <b>Testar</b>.</li>
+        <li>Abra <b>github.com/andrececere/CentralIpadmini</b> → pasta <b>scripts</b> → <b>servico-rotas.gs</b> e copie <b>todo</b> o texto, do início ao fim.</li>
+        <li>Em <b>script.google.com</b> → <b>Novo projeto</b> → apague o código que vem pronto, cole o texto copiado e salve (ícone de disquete).</li>
+        <li><b>Obrigatório:</b> <b>Configurações do projeto</b> (engrenagem) → <b>Propriedades do script</b> → <b>Adicionar propriedade</b>: Propriedade <b>CHAVE</b>, Valor: uma senha curta sua (ex.: 8 letras e números) → <b>Salvar</b>. Sem essa chave o serviço não responde a ninguém. Anote a chave, você vai digitá-la no tablet.</li>
+        <li><b>Implantar → Nova implantação → App da Web</b>. Executar como: <b>Eu</b>. Quem pode acessar: <b>Qualquer pessoa</b>. Implante e autorize. Se aparecer “O Google não verificou este app”: toque em <b>Avançado → Acessar</b> (o app é seu, foi você quem criou).</li>
+        <li>Copie o <b>URL do app da Web</b> (começa com <b>https://script.google.com/macros/s/</b> e termina com <b>/exec</b>), cole no campo abaixo junto com a <b>mesma chave do passo 3</b> e toque em <b>Testar</b>. Tem que aparecer <b>“✓ Funcionando”</b>.</li>
       </ol>
+      <div class="small"><b>Se der erro:</b><br>• “Chave incorreta” ou “acesso negado”: a chave no tablet é diferente da que está no Google. Confira letra por letra.<br>• “Sem resposta”: o endereço está incompleto ou a implantação não foi feita. Refaça o passo 4 e copie o URL de novo.<br>• “Serviço sem chave configurada”: falta criar a CHAVE no passo 3.</div>
       <div class="small">Já configurou num computador? Preencha lá e toque em <b>Gerar link</b>: abrindo o link no tablet, ele fica configurado sem digitar.</div>
       <input class="srch wide" id="sProxy" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" autocapitalize="off">
-      <div class="small" style="margin-top:8px">Chave de acesso (protege o serviço; fica só neste iPad):</div>
+      <div class="small" style="margin-top:8px">Chave de acesso (a mesma do passo 3; protege o serviço e fica só neste iPad):</div>
       <input class="srch wide" id="sKey" type="text" placeholder="chave" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button class="btn" id="bProxySave">Salvar</button><button class="btn" id="bProxyTest">Testar</button><button class="btn" id="bProxyLink">Gerar link</button>
       <div class="small" id="proxyMsg"></div>
@@ -931,10 +931,10 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     var ch = $('proxyToggle').querySelector('.chev'); if (ch) ch.textContent = '⌄';
     setTimeout(function () { try { $('setBox').scrollTop = $('proxyToggle').offsetTop - 20; } catch (e) {} }, 60);
   }
-  var HELP_TXT = 'Rotas e notícias usam um serviço gratuito na sua conta Google. <b>Toque aqui para ver como configurar</b> (uns 5 minutos).';
+  var HELP_TXT = 'Busca, rotas e notícias precisam de um serviço gratuito na sua conta Google. <b>Toque aqui e siga o passo a passo</b> (uns 5 minutos, no computador). Mapa, rádios, podcasts e TV já funcionam sem ele.';
   function svcErr(j, err) {
     var e = err || (j && j.error) || '';
-    return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : e;
+    return /acesso negado/.test(e) ? 'chave de acesso incorreta — confira em Ajustes → Avançado' : /sem chave configurada/.test(e) ? 'falta criar a CHAVE no Google — veja o passo 3 em Ajustes → Avançado' : e;
   }
   // junta caminhos alternativos de outra fonte, descartando os que são quase o mesmo trajeto
   function overlap(a, b) {
@@ -2008,7 +2008,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   function updProxyState(t) { $('proxyState').textContent = t || (svcReady() ? 'Configurado' : 'Não configurado'); }
   updProxyState();
   function saveProxy() {
-    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '') || PROXY_PADRAO;
+    var v = $('sProxy').value.replace(/^\s+|\s+$/g, '') || '';
     if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { $('proxyMsg').textContent = 'O endereço deve começar com https://script.google.com/'; return false; }
     S.proxy = v; S.key = $('sKey').value.replace(/\s/g, ''); saveS(); $('proxyMsg').textContent = v ? 'Salvo.' : 'Removido.'; updProxyState(); return true;
   }
