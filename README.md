@@ -12,7 +12,7 @@ Depois, no Safari: **Compartilhar → Adicionar à Tela de Início** para abrir 
 - 🗺 Mapa com sua posição e velocímetro (precisa de iPad com GPS, como os modelos com chip de celular)
 - 📻 Rádios ao vivo, com busca e favoritas (mais de 1.500 rádios brasileiras)
 - 🎙 Podcasts, com busca, assinaturas e “continuar de onde parou”
-- 📺 TV ao vivo (canais gratuitos em português) — e dá para adicionar as suas próprias listas de canais (.m3u), veja abaixo
+- 📺 TV ao vivo (canais gratuitos em português) — e dá para adicionar as suas próprias listas de canais (.m3u) ou conectar um provedor Xtream, veja abaixo
 - ▶️ YouTube (só em aparelhos novos) — vídeos e lives que você adicionar, veja abaixo
 
 ### Suas próprias listas de TV (.m3u)
@@ -23,6 +23,17 @@ Na aba **TV → Minhas listas**, você pode adicionar canais de uma lista sua:
 2. Se não der para ler o endereço (alguns sites não deixam), copie o conteúdo da lista, cole no campo de texto e toque em **Salvar lista colada**.
 
 Os canais da lista aparecem com a busca e a ★ funcionando igual aos canais oficiais. Só use listas suas ou gratuitas e legais. Limites para não pesar no iPad antigo: no máximo **3 listas** e **500 canais por lista** (se passar, só os 500 primeiros são salvos). Alguns canais podem não abrir no iPad antigo, dependendo do formato do vídeo — nesse caso, o canal aparece apagado com o aviso “pode não abrir neste aparelho”.
+
+### Xtream Codes (TV ao vivo por categoria)
+
+Na aba **TV → Minhas listas**, na parte do Xtream, dá para conectar o provedor de IPTV pela API dele, sem baixar a lista inteira (listas muito grandes, com centenas de milhares de canais, não entram como arquivo .m3u):
+
+1. Pergunte ao provedor o endereço, o usuário e a senha (ele informa os três).
+2. Cole os três na parte do Xtream e toque em **Conectar**.
+3. Toque numa categoria para salvar os canais dela como uma lista ("Xtream: <nome da categoria>") — no máximo 500 canais por categoria, e no máximo 3 listas no total. Para atualizar uma categoria, toque nela de novo.
+4. Os canais aparecem na lista com busca e ★, igual aos outros.
+
+O endereço, o usuário e a senha ficam só no aparelho, nunca vão para o site. Para desconectar, toque em **Desconectar** (as listas já salvas continuam lá até você remover). Sem VOD (filmes e séries) por enquanto. Alguns canais podem não abrir no iPad antigo, dependendo do formato do vídeo — nesse caso, aparecem apagados com o aviso "pode não abrir neste aparelho".
 
 ### YouTube (só em aparelhos novos)
 

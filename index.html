@@ -1617,6 +1617,108 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     }
     return h;
   }
+  /* ---------- TV: Xtream Codes (IPTV por API, por categoria) ----------
+     Listas m3u gigantes (70 MB, 350 mil canais) travam o iPad: o app teria que
+     baixar o arquivo inteiro antes de salvar os 500 primeiros. Pela API do painel,
+     pede-se só uma categoria por vez. Os dados (endereço, usuário e senha) ficam
+     só no aparelho (cx_xtream) e os canais salvos entram em cx_tvlist como
+     "Xtream: <categoria>", reaproveitando busca, estrela e abertura. Só TV ao
+     vivo, sem VOD (filmes e séries). */
+  var xtH = '', xtU = '', xtP = '', xtCats = null, xtCatSel = '', xtMsgTxt = '', xtBusy = false;
+  function xtCfg() { var c = lsGet('cx_xtream', null); return (c && c.host && c.user && c.pass) ? c : null; }
+  function xtHost(h) { h = String(h || '').replace(/^\s+|\s+$/g, '').replace(/\/+$/, ''); if (!/^https?:\/\//i.test(h)) h = 'http://' + h; return h; }
+  function xtApiUrl(cfg, ac, cat) {
+    var u = xtHost(cfg.host) + '/player_api.php?username=' + encodeURIComponent(cfg.user) + '&password=' + encodeURIComponent(cfg.pass) + '&action=' + ac;
+    if (cat) u += '&category_id=' + encodeURIComponent(cat);
+    return u;
+  }
+  function xtMsg(t) { xtMsgTxt = t; var m = $('xtMsg'); if (m) m.textContent = t; }
+  // tenta direto; se falhar e o serviço estiver configurado, tenta pelo Google (JSONP)
+  function xtFetch(cfg, ac, cat, cb) {
+    xhrTexto(xtApiUrl(cfg, ac, cat), 30000, function (t, err) {
+      if (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (j && j instanceof Array) { cb(j, ''); return; } }
+      if (!svcReady()) { cb(null, 'direto'); return; }
+      jsonp(svc('a=xt&h=' + encodeURIComponent(xtHost(cfg.host)) + '&u=' + encodeURIComponent(cfg.user) + '&p=' + encodeURIComponent(cfg.pass) + '&ac=' + ac + (cat ? '&cat=' + encodeURIComponent(cat) : '')), 30000, function (j2, err2) {
+        if (j2 && j2.data && j2.data instanceof Array) cb(j2.data, '');
+        else cb(null, (j2 && j2.error) || err2 || 'falha');
+      });
+    });
+  }
+  function xtBuscarCats() {
+    var cfg = xtCfg(); if (!cfg || xtBusy) return;
+    xtBusy = true; xtMsg('Buscando categorias…'); renderTv();
+    xtFetch(cfg, 'get_live_categories', '', function (cats, err) {
+      xtBusy = false;
+      if (!cats || !(cats instanceof Array) || !cats.length) { xtMsg('Não consegui buscar as categorias. Confira a conexão, ou toque em Desconectar e Conectar de novo.'); renderTv(); return; }
+      xtCats = cats; xtMsg('Escolha uma categoria abaixo.'); renderTv();
+    });
+  }
+  function xtConectar() {
+    var h = $('xtH').value.replace(/^\s+|\s+$/g, ''), u = $('xtU').value.replace(/^\s+|\s+$/g, ''), pw = $('xtP').value;
+    xtH = h; xtU = u; xtP = pw;
+    if (!h || !u || !pw) { xtMsg('Preencha endereço, usuário e senha.'); return; }
+    lsSet('cx_xtream', { host: xtHost(h), user: u, pass: pw });
+    xtCats = null; xtCatSel = '';
+    xtMsg('Conectando…');
+    xtBuscarCats();
+  }
+  function xtCarregarCat(id, nome) {
+    var cfg = xtCfg(); if (!cfg || xtBusy) return;
+    xtBusy = true; xtCatSel = id;
+    xtMsg('Buscando canais de ' + nome + '…'); renderTv();
+    xtFetch(cfg, 'get_live_streams', id, function (streams, err) {
+      xtBusy = false;
+      if (!streams || !(streams instanceof Array) || !streams.length) { xtMsg('Não consegui buscar os canais dessa categoria. Tente de novo.'); renderTv(); return; }
+      var out = [], seen = {}, cut = false, i, s, url;
+      for (i = 0; i < streams.length; i++) {
+        s = streams[i];
+        if (!s || !s.stream_id || !s.name) continue;
+        url = xtHost(cfg.host) + '/live/' + encodeURIComponent(cfg.user) + '/' + encodeURIComponent(cfg.pass) + '/' + s.stream_id + '.m3u8';
+        if (seen[url]) continue;
+        seen[url] = 1;
+        if (out.length >= M3U_MAX_CANAIS) { cut = true; continue; }
+        out.push([String(s.name), url, String(s.stream_icon || ''), nome]);
+      }
+      if (!out.length) { xtMsg('Nenhum canal válido nessa categoria.'); renderTv(); return; }
+      var listas = tvListas(), nomeLista = 'Xtream: ' + nome, k, achou = -1;
+      for (k = 0; k < listas.length; k++) if (listas[k].name === nomeLista) achou = k;
+      if (achou >= 0) listas[achou].channels = out;
+      else {
+        if (listas.length >= M3U_MAX_LISTAS) { xtMsg('Só cabem ' + M3U_MAX_LISTAS + ' listas. Remova uma lista antes de adicionar outra.'); renderTv(); return; }
+        listas.push({ name: nomeLista, url: '', channels: out });
+      }
+      lsSet('cx_tvlist', listas);
+      xtMsg('Categoria ' + nome + ' salva com ' + out.length + ' canais.' + (cut ? ' A categoria tinha mais de ' + M3U_MAX_CANAIS + ' canais; salvei os ' + M3U_MAX_CANAIS + ' primeiros para não pesar no iPad.' : ''));
+      renderTv();
+    });
+  }
+  function xtForm() {
+    var cfg = xtCfg(), h = '', i, c;
+    h += '<div class="addf"><div class="small"><b>Xtream Codes (TV por API):</b> para listas muito grandes, que não entram como arquivo .m3u. O endereço, o usuário e a senha ficam só neste aparelho, nunca vão para o site.</div>';
+    if (!cfg) {
+      h += '<input id="xtH" placeholder="Endereço do provedor (ex.: http://seu-provedor.com:8080)" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(xtH) + '">' +
+        '<input id="xtU" placeholder="Usuário" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(xtU) + '">' +
+        '<input id="xtP" type="password" placeholder="Senha" autocomplete="off" value="' + esc(xtP) + '">' +
+        '<button id="xtConnBtn">Conectar</button>' +
+        '<div class="small" id="xtMsg">' + esc(xtMsgTxt) + '</div></div>';
+    } else {
+      h += '<div class="small">Conectado a ' + esc(cfg.host) + ' (' + esc(cfg.user) + ').</div><button id="xtSairBtn">Desconectar</button>' +
+        '<div class="small" id="xtMsg">' + esc(xtMsgTxt) + '</div>';
+      if (xtCats && xtCats.length) {
+        h += '<div class="crow" id="xtCats">';
+        for (i = 0; i < xtCats.length; i++) {
+          c = xtCats[i];
+          if (!c || !c.category_id || !c.category_name) continue;
+          h += '<span class="chip' + (String(c.category_id) === String(xtCatSel) ? ' on' : '') + '" data-xtcat="' + esc(String(c.category_id)) + '">' + esc(String(c.category_name)) + '</span>';
+        }
+        h += '</div>';
+      } else {
+        h += '<div class="small">Toque abaixo para ver as categorias do provedor.</div><button id="xtCatsBtn">Buscar categorias</button>';
+      }
+      h += '</div>';
+    }
+    return h;
+  }
   function renderTv() {
     if (!tv) {
       $('tList').innerHTML = '<div class="msg">Carregando canais…</div>';
@@ -1638,6 +1740,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     var eN = $('mlN'); if (eN) mlN = eN.value;
     var eU = $('mlU'); if (eU) mlU = eU.value;
     var eP = $('mlP'); if (eP) mlP = eP.value;
+    var eH = $('xtH'); if (eH) xtH = eH.value;
+    var eU2 = $('xtU'); if (eU2) xtU = eU2.value;
+    var eP2 = $('xtP'); if (eP2) xtP = eP2.value;
     var q = norm($('tq').value.replace(/^\s+|\s+$/g, '')), fav = tvFavs(), out = [], i, c, html = '', lab = {};
     for (i = 0; i < tvCats.length; i++) lab[tvCats[i][0]] = tvCats[i][1];
     var src = tv, uc = [];
@@ -1649,7 +1754,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       src = tv.slice();
       for (i = 0; i < uc.length; i++) if (!visto[uc[i][1]]) src.push(uc[i]);
     }
-    if (tvCat === 'm3u') html = m3uForm();
+    if (tvCat === 'm3u') html = m3uForm() + xtForm();
     for (i = 0; i < src.length; i++) {
       c = src[i];
       if (tvCat === 'fav' ? fav.indexOf(c[1]) < 0 : tvCat === 'ok' ? !c[4] : (tvCat && tvCat !== 'm3u' && c[3] !== tvCat)) continue;
@@ -1686,6 +1791,9 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       if (!t.replace(/\s/g, '')) { m3uMsg('Cole o conteúdo da lista no campo acima antes de salvar.'); return; }
       m3uSalvar(n, '', t);
     });
+    var xc = $('xtConnBtn'); if (xc) on(xc, 'click', xtConectar);
+    var xk = $('xtCatsBtn'); if (xk) on(xk, 'click', xtBuscarCats);
+    var xs = $('xtSairBtn'); if (xs) on(xs, 'click', function () { lsSet('cx_xtream', null); xtCats = null; xtCatSel = ''; xtMsg('Desconectado.'); renderTv(); });
   }
   function paintTv() { each(qa('#tCat .chip'), function (x) { x.className = 'chip' + (x.getAttribute('data-c') === tvCat ? ' on' : ''); }); }
   on($('tCat'), 'click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c != null) { tvCat = c; tvShown = 60; paintTv(); renderTv(); } });
@@ -1693,7 +1801,13 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on($('tq'), 'input', function () { clearTimeout(tqT); tvShown = 60; tqT = setTimeout(renderTv, 250); });
   on($('tq'), 'keydown', function (e) { if (e.keyCode === 13) this.blur(); });
   on($('tList'), 'click', function (e) {
-    var t = e.target, rm = t.getAttribute && t.getAttribute('data-mlrm');
+    var t = e.target, xc2 = t.getAttribute && t.getAttribute('data-xtcat');
+    if (xc2 != null) {
+      var nm = '', ci;
+      for (ci = 0; xtCats && ci < xtCats.length; ci++) if (String(xtCats[ci].category_id) === String(xc2)) nm = String(xtCats[ci].category_name);
+      xtCarregarCat(xc2, nm || 'Categoria'); return;
+    }
+    var rm = t.getAttribute && t.getAttribute('data-mlrm');
     if (rm != null) {
       var listas = tvListas();
       listas.splice(+rm, 1); lsSet('cx_tvlist', listas);
@@ -2327,7 +2441,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.11';
+  var APP_VER = '3.12';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
