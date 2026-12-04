@@ -14,6 +14,9 @@
  *     - Quem pode acessar: Qualquer pessoa
  *  4. Clique em "Implantar", autorize com sua conta e copie o "URL do app da Web".
  *  5. (Proteção, obrigatória) Configurações do projeto > Propriedades do script > adicione CHAVE com uma senha curta. Sem ela, o serviço não responde a ninguém.
+ *  5b. (Opcional, só para buscar vídeos no YouTube na Central) Crie também a propriedade YTKEY com uma chave
+ *      da YouTube Data API v3 — o passo a passo completo está no README, na seção "Buscar no YouTube".
+ *      Sem a YTKEY, o resto do serviço funciona normal e a aba YouTube só mostra os vídeos salvos.
  *  6. Na Central, em Ajustes > Avançado, cole o endereço e a mesma chave e toque em Testar.
  */
 
@@ -46,7 +49,8 @@ function doGet(e) {
     else if (p.a === 'rss') out = rss((e.parameters && e.parameters.u) || [], +p.n || 25);
     else if (p.a === 'wx') out = weather(parseFloat(p.lat), parseFloat(p.lon));
     else if (p.a === 'final') out = finalUrl(p.u || '');
-    else out = { ok: true, servico: 'Central rotas', versao: 3 };
+    else if (p.a === 'yt') out = ytSearch(p.q || '');
+    else out = { ok: true, servico: 'Central rotas', versao: 4 };
   } catch (err) {
     out = { error: String(err) };
   }
@@ -129,6 +133,40 @@ function route(flat, flon, tlat, tlon) {
     try { out.osrm = fetchJson(u); } catch (e2) {}
   }
   return out;
+}
+
+/* ---------- Busca de vídeos no YouTube (opcional) ----------
+   Usa a API oficial do YouTube (YouTube Data API v3) com a chave de cada usuário,
+   guardada na propriedade YTKEY (Configurações do projeto > Propriedades do script).
+   A chave nunca sai daqui: a resposta só traz id, título, canal e miniatura.
+   Sem a YTKEY, devolve erro e a aba YouTube continua só com os vídeos salvos.
+   A busca é gratuita: cada busca gasta 100 das 10.000 unidades por dia da chave
+   (cerca de 100 buscas por dia). Os resultados ficam 10 min no cache para não
+   gastar a cota à toa quando a mesma busca se repete. */
+function ytSearch(q) {
+  q = String(q || '').replace(/^\s+|\s+$/g, '').slice(0, 100);
+  if (!q) return { results: [] };
+  var key = PropertiesService.getScriptProperties().getProperty('YTKEY');
+  if (!key) return { error: 'sem chave do YouTube configurada' };
+  var cache = CacheService.getScriptCache(), ck = 'yt:' + Utilities.base64Encode(q.toLowerCase()).slice(0, 200);
+  var hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var j;
+  try {
+    j = fetchJson('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=' +
+      encodeURIComponent(q) + '&key=' + encodeURIComponent(key));
+  } catch (e) { return { error: 'busca no YouTube indisponível' }; }
+  if (!j || j.error) return { error: 'busca no YouTube indisponível' };
+  var out = [];
+  (j.items || []).forEach(function (it) {
+    var id = (it && it.id) || {}, sn = (it && it.snippet) || {};
+    if (!id.videoId || !sn.title) return;
+    var th = (sn.thumbnails && sn.thumbnails['default'] && sn.thumbnails['default'].url) || '';
+    out.push({ id: id.videoId, title: String(sn.title), channel: String(sn.channelTitle || ''), thumb: th });
+  });
+  var res = { results: out };
+  try { cache.put(ck, JSON.stringify(res), 600); } catch (e2) {}
+  return res;
 }
 
 /* ---------- Podcasts: endereço final do áudio ----------
