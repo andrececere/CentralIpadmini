@@ -203,6 +203,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 #rUf{width:112px}
 .addf{padding:12px 0;border-bottom:1px solid #1e1e1e}
 .addf input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:10px;border:0;background:#222;color:#fff;margin-bottom:8px;-webkit-appearance:none}
+.addf textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border-radius:10px;border:0;background:#222;color:#fff;margin-bottom:8px;font-family:inherit;resize:vertical}
 .addf button{height:40px;padding:0 16px;border-radius:10px;background:#3b6ff5;font-size:15px;margin-right:8px}
 .addf .small{margin-top:6px}
 .list{position:absolute;top:120px;left:0;right:0;bottom:84px;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:0 16px}
@@ -300,6 +301,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
 .light select.chip.on{color:#fff}
 .light .addf{border-bottom-color:#dfe0e5}
 .light .addf input{background:#eef0f3;color:#15171a}
+.light .addf textarea{background:#eef0f3;color:#15171a}
 .light .row{border-bottom-color:#dfe0e5}
 .light .row.playing .rt{color:#c4620b}
 .light .more,.light .btn{background:#fff;color:#15171a;border:1px solid #d6d7dc}
@@ -1511,12 +1513,91 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   var OLDIOS = /(iPad|iPhone|iPod).* OS [5-9]_/.test(navigator.userAgent), tvOk = 0;
   var tv = null, tvCats = [], tvCat = '', tvView = [], tvShown = 60, tvEl = null, tvHide = null, tvHttp = false;
   function tvFavs() { return lsGet('cx_tvfav', []); }
+  /* ---------- TV: listas m3u do usuário (só no aparelho dele, nada vai para o catálogo) ----------
+     No máximo 3 listas e 500 canais por lista, para o iPad antigo não travar. Os canais entram
+     no mesmo formato dos canais oficiais ([nome, endereço, logo, categoria, compatível, http]),
+     então busca, ★ e abertura reaproveitam o código que já existe. */
+  var M3U_MAX_LISTAS = 3, M3U_MAX_CANAIS = 500, mlMsgTxt = '', mlN = '', mlU = '', mlP = '';
+  function tvListas() { var l = lsGet('cx_tvlist', []); return (l instanceof Array) ? l : []; }
+  function parseM3u(txt) {
+    var lines = String(txt || '').replace(/^\uFEFF/, '').split('\n'), out = [], seen = {}, cut = false;
+    var i, line, name = '', logo = '', grp = '', m, url, virg;
+    for (i = 0; i < lines.length; i++) {
+      line = lines[i].replace(/\r/g, '').replace(/^\s+|\s+$/g, '');
+      if (!line) continue;
+      if (line.indexOf('#EXTINF:') === 0) {
+        m = /tvg-logo="([^"]*)"/.exec(line); logo = m ? m[1] : '';
+        m = /group-title="([^"]*)"/.exec(line); grp = m ? m[1] : '';
+        virg = line.indexOf(',');
+        name = virg >= 0 ? line.slice(virg + 1).replace(/^\s+|\s+$/g, '') : '';
+        continue;
+      }
+      if (line.charAt(0) === '#') continue;
+      url = line;
+      if (!/^https?:\/\/\S+$/.test(url) || !name) { name = ''; logo = ''; grp = ''; continue; }
+      if (seen[url]) { name = ''; logo = ''; grp = ''; continue; }
+      seen[url] = 1;
+      if (out.length >= M3U_MAX_CANAIS) { cut = true; name = ''; logo = ''; grp = ''; continue; }
+      out.push([name, url, logo, grp || 'Minha lista']);
+      name = ''; logo = ''; grp = '';
+    }
+    return { channels: out, cut: cut };
+  }
+  function m3uCanais() {
+    var listas = tvListas(), out = [], seen = {}, i, j, c;
+    for (i = 0; i < listas.length; i++) {
+      if (!listas[i].channels) continue;
+      for (j = 0; j < listas[i].channels.length; j++) {
+        c = listas[i].channels[j];
+        if (seen[c[1]]) continue;
+        seen[c[1]] = 1;
+        out.push([c[0], c[1], c[2], c[3], false, '']);
+      }
+    }
+    return out;
+  }
+  function m3uMsg(t) { mlMsgTxt = t; var m = $('mlMsg'); if (m) m.textContent = t; }
+  function m3uSalvar(nome, url, txt) {
+    var listas = tvListas();
+    if (listas.length >= M3U_MAX_LISTAS) { m3uMsg('Só cabem ' + M3U_MAX_LISTAS + ' listas. Remova uma lista antes de adicionar outra.'); return; }
+    var p = parseM3u(txt);
+    if (!p.channels.length) { m3uMsg('Nenhum canal válido encontrado nessa lista. Confira se o conteúdo está no formato m3u.'); return; }
+    listas.push({ name: nome || ('Lista ' + (listas.length + 1)), url: url || '', channels: p.channels });
+    lsSet('cx_tvlist', listas);
+    m3uMsg('Lista salva com ' + p.channels.length + ' canais.' + (p.cut ? ' A lista tinha mais de ' + M3U_MAX_CANAIS + ' canais; salvei os ' + M3U_MAX_CANAIS + ' primeiros para não pesar no iPad.' : ''));
+    renderTv();
+  }
+  function xhrTexto(url, timeout, cb) {
+    var x = new XMLHttpRequest(), done = false;
+    function fin(t, err) { if (!done) { done = true; cb(t, err); } }
+    try {
+      x.open('GET', url, true); x.timeout = timeout;
+      x.onreadystatechange = function () { if (x.readyState !== 4) return; if (x.status === 200) fin(x.responseText, ''); else fin(null, 'erro ' + x.status); };
+      x.ontimeout = function () { fin(null, 'demorou demais'); };
+      x.onerror = function () { fin(null, 'sem conexão'); };
+      x.send();
+    } catch (e) { fin(null, 'falha'); }
+  }
+  function m3uForm() {
+    var listas = tvListas(), i, h = '';
+    h += '<div class="addf"><input id="mlN" placeholder="Nome da lista (opcional)" autocomplete="off" value="' + esc(mlN) + '">' +
+      '<input id="mlU" placeholder="Endereço da lista (.m3u) — http://… ou https://…" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(mlU) + '">' +
+      '<button id="mlUrlBtn">Buscar lista</button>' +
+      '<textarea id="mlP" rows="3" placeholder="Ou cole aqui o conteúdo da lista (.m3u)">' + esc(mlP) + '</textarea>' +
+      '<button id="mlPasteBtn">Salvar lista colada</button>' +
+      '<div class="small" id="mlMsg">' + esc(mlMsgTxt) + '</div>' +
+      '<div class="small">Só use listas suas ou gratuitas e legais. Alguns canais podem não abrir no iPad antigo, dependendo do formato do vídeo. No máximo ' + M3U_MAX_LISTAS + ' listas e ' + M3U_MAX_CANAIS + ' canais por lista.</div></div>';
+    for (i = 0; i < listas.length; i++) {
+      h += '<div class="row" style="height:56px"><div class="rt" style="top:8px">' + esc(listas[i].name) + '</div><div class="rs" style="top:30px">' + listas[i].channels.length + ' canais' + (listas[i].url ? ' · ' + esc(listas[i].url) : '') + '</div><button class="rf" data-mlrm="' + i + '" style="color:#f66;font-size:15px;width:64px">Remover</button></div>';
+    }
+    return h;
+  }
   function renderTv() {
     if (!tv) {
       $('tList').innerHTML = '<div class="msg">Carregando canais…</div>';
       xhrJSON(['tv.json?t=' + Math.floor(new Date().getTime() / 3600000)], 30000, function (j) {
         tv = j && j.c ? j.c : []; tvCats = (j && j.cats) || [];
-        var h = (OLDIOS ? '<span class="chip" data-c="ok">Funcionam aqui</span>' : '') + '<span class="chip" data-c="">Todos</span><span class="chip" data-c="fav">★</span>', i;
+        var h = (OLDIOS ? '<span class="chip" data-c="ok">Funcionam aqui</span>' : '') + '<span class="chip" data-c="">Todos</span><span class="chip" data-c="fav">★</span><span class="chip" data-c="m3u">Minhas listas</span>', i;
         if (OLDIOS) {
           var bons = [], resto = [];
           for (i = 0; i < tv.length; i++) (tv[i][4] ? bons : resto).push(tv[i]);
@@ -1529,27 +1610,57 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       });
       return;
     }
+    var eN = $('mlN'); if (eN) mlN = eN.value;
+    var eU = $('mlU'); if (eU) mlU = eU.value;
+    var eP = $('mlP'); if (eP) mlP = eP.value;
     var q = norm($('tq').value.replace(/^\s+|\s+$/g, '')), fav = tvFavs(), out = [], i, c, html = '', lab = {};
     for (i = 0; i < tvCats.length; i++) lab[tvCats[i][0]] = tvCats[i][1];
-    for (i = 0; i < tv.length; i++) {
-      c = tv[i];
-      if (tvCat === 'fav' ? fav.indexOf(c[1]) < 0 : tvCat === 'ok' ? !c[4] : (tvCat && c[3] !== tvCat)) continue;
-      if (q && norm(c[0]).indexOf(q) < 0) continue;
+    var src = tv, uc = [];
+    if (tvCat === 'm3u') src = m3uCanais();
+    else if (tvCat === 'fav') {
+      uc = m3uCanais();
+      var visto = {};
+      for (i = 0; i < tv.length; i++) visto[tv[i][1]] = 1;
+      src = tv.slice();
+      for (i = 0; i < uc.length; i++) if (!visto[uc[i][1]]) src.push(uc[i]);
+    }
+    if (tvCat === 'm3u') html = m3uForm();
+    for (i = 0; i < src.length; i++) {
+      c = src[i];
+      if (tvCat === 'fav' ? fav.indexOf(c[1]) < 0 : tvCat === 'ok' ? !c[4] : (tvCat && tvCat !== 'm3u' && c[3] !== tvCat)) continue;
+      if (q && norm(c[0] + (tvCat === 'm3u' ? ' ' + c[3] : '')).indexOf(q) < 0) continue;
       out.push(c);
     }
     tvView = out;
     for (i = 0; i < out.length && i < tvShown; i++) {
       c = out[i];
       var ruim = OLDIOS && !c[4];
+      var sub = tvCat === 'm3u' ? c[3] : (lab[c[3]] || '');
       html += '<div class="row' + (ruim ? ' dim' : '') + '" data-t="' + i + '"><div class="ri" data-logo="' + esc(c[2]) + '">' + esc(initials(c[0]).toUpperCase()) + '</div>' +
-        '<div class="rt">' + esc(c[0]) + '</div><div class="rs">' + esc((lab[c[3]] || '') + (ruim ? ' · pode não abrir neste aparelho' : '')) + '</div>' +
+        '<div class="rt">' + esc(c[0]) + '</div><div class="rs">' + esc(sub + (ruim ? ' · pode não abrir neste aparelho' : '')) + '</div>' +
         '<button class="rf' + (fav.indexOf(c[1]) >= 0 ? ' on' : '') + '" data-tf="' + i + '">★</button></div>';
     }
-    if (OLDIOS && tv.length && !tvOk && !q) html = '<div class="msg">Este iPad é antigo demais para a maioria dos canais. Eles funcionam em iPads e celulares mais novos; você ainda pode tentar abaixo.</div>' + html;
-    if (!out.length) html = '<div class="msg">' + (tv.length ? (tvCat === 'ok' ? 'Nenhum canal compatível com este iPad no momento.' : tvCat === 'fav' ? 'Toque na ★ de um canal para guardar aqui.' : 'Nenhum canal encontrado.') : 'Não foi possível carregar os canais agora.') + '</div>';
+    if (OLDIOS && tvCat !== 'm3u' && tv.length && !tvOk && !q) html = '<div class="msg">Este iPad é antigo demais para a maioria dos canais. Eles funcionam em iPads e celulares mais novos; você ainda pode tentar abaixo.</div>' + html;
+    if (!out.length) html += '<div class="msg">' + (tvCat === 'm3u' ? (m3uCanais().length ? 'Nenhum canal encontrado.' : 'Você ainda não adicionou nenhuma lista. Use o formulário acima.') : (tv.length ? (tvCat === 'ok' ? 'Nenhum canal compatível com este iPad no momento.' : tvCat === 'fav' ? 'Toque na ★ de um canal para guardar aqui.' : 'Nenhum canal encontrado.') : 'Não foi possível carregar os canais agora.')) + '</div>';
     if (out.length > tvShown) html += '<button class="more" id="tMore">Mostrar mais (' + (out.length - tvShown) + ')</button>';
     $('tList').innerHTML = html; lazyLogos($('tList'));
     var m = $('tMore'); if (m) on(m, 'click', function () { tvShown += 60; renderTv(); });
+    var ub = $('mlUrlBtn'); if (ub) on(ub, 'click', function () {
+      var n = $('mlN').value.replace(/^\s+|\s+$/g, ''), u = $('mlU').value.replace(/^\s+|\s+$/g, '');
+      mlN = n; mlU = u;
+      if (!/^https?:\/\/\S+$/.test(u)) { m3uMsg('O endereço precisa começar com http:// ou https://'); return; }
+      m3uMsg('Buscando lista…');
+      xhrTexto(u, 30000, function (t, err) {
+        if (!t) { m3uMsg('Não consegui ler esse endereço (' + (err || 'sem resposta') + '). Alguns sites não deixam outro site ler a lista. Cole o conteúdo da lista no campo abaixo e toque em "Salvar lista colada".'); return; }
+        m3uSalvar(n, u, t);
+      });
+    });
+    var pb = $('mlPasteBtn'); if (pb) on(pb, 'click', function () {
+      var n = $('mlN').value.replace(/^\s+|\s+$/g, ''), t = $('mlP').value;
+      mlN = n; mlP = t;
+      if (!t.replace(/\s/g, '')) { m3uMsg('Cole o conteúdo da lista no campo acima antes de salvar.'); return; }
+      m3uSalvar(n, '', t);
+    });
   }
   function paintTv() { each(qa('#tCat .chip'), function (x) { x.className = 'chip' + (x.getAttribute('data-c') === tvCat ? ' on' : ''); }); }
   on($('tCat'), 'click', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-c'); if (c != null) { tvCat = c; tvShown = 60; paintTv(); renderTv(); } });
@@ -1557,7 +1668,13 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on($('tq'), 'input', function () { clearTimeout(tqT); tvShown = 60; tqT = setTimeout(renderTv, 250); });
   on($('tq'), 'keydown', function (e) { if (e.keyCode === 13) this.blur(); });
   on($('tList'), 'click', function (e) {
-    var t = e.target, f = t.getAttribute && t.getAttribute('data-tf');
+    var t = e.target, rm = t.getAttribute && t.getAttribute('data-mlrm');
+    if (rm != null) {
+      var listas = tvListas();
+      listas.splice(+rm, 1); lsSet('cx_tvlist', listas);
+      m3uMsg('Lista removida.'); renderTv(); return;
+    }
+    var f = t.getAttribute && t.getAttribute('data-tf');
     if (f != null) {
       var u = tvView[+f][1], fv = tvFavs(), k = fv.indexOf(u);
       if (k >= 0) fv.splice(k, 1); else fv.unshift(u);
@@ -2044,7 +2161,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.7';
+  var APP_VER = '3.8';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {

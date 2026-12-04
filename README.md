@@ -12,7 +12,16 @@ Depois, no Safari: **Compartilhar → Adicionar à Tela de Início** para abrir 
 - 🗺 Mapa com sua posição e velocímetro (precisa de iPad com GPS, como os modelos com chip de celular)
 - 📻 Rádios ao vivo, com busca e favoritas (mais de 1.500 rádios brasileiras)
 - 🎙 Podcasts, com busca, assinaturas e “continuar de onde parou”
-- 📺 TV ao vivo (canais gratuitos em português)
+- 📺 TV ao vivo (canais gratuitos em português) — e dá para adicionar as suas próprias listas de canais (.m3u), veja abaixo
+
+### Suas próprias listas de TV (.m3u)
+
+Na aba **TV → Minhas listas**, você pode adicionar canais de uma lista sua:
+
+1. Cole o endereço da lista (termina em `.m3u`) e toque em **Buscar lista**.
+2. Se não der para ler o endereço (alguns sites não deixam), copie o conteúdo da lista, cole no campo de texto e toque em **Salvar lista colada**.
+
+Os canais da lista aparecem com a busca e a ★ funcionando igual aos canais oficiais. Só use listas suas ou gratuitas e legais. Limites para não pesar no iPad antigo: no máximo **3 listas** e **500 canais por lista** (se passar, só os 500 primeiros são salvos). Alguns canais podem não abrir no iPad antigo, dependendo do formato do vídeo — nesse caso, o canal aparece apagado com o aviso “pode não abrir neste aparelho”.
 - 🌗 Tema claro, escuro ou automático (pelo pôr do sol)
 - 🌤 Tempo e alertas de **Pelotas/RS** (padrão do projeto)
 
