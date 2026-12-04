@@ -1840,6 +1840,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   }
   function ytOpen(v) {
     if (OLDIOS || !v) return;
+    if (wantPlay) { wantPlay = false; au.pause(); savePodPos(); if (now && now.type === 'radio') { au.src = ''; au.load(); } setState('Pausado'); updPlayer(); }
+    tvClose();
     ytClose();
     $('ytName').textContent = v.title;
     var f = document.createElement('iframe');
