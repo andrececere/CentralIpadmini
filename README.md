@@ -122,10 +122,7 @@ para você mesmo por e-mail): ele já fica configurado, sem digitar endereços l
 
 ## Versões de reserva
 
-Se algo der errado numa atualização, a última versão estável fica disponível em
-https://andrececere.github.io/CentralIpadmini/versao-3.5/
-
-As versões mais antigas não ficam mais em pastas aqui: elas estão no histórico do Git e nas branches de backup do repositório.
+As versões anteriores não ficam em pastas no site: elas estão no histórico do Git e nas branches `backup/...` do repositório. Se algo der errado numa atualização, a versão anterior é restaurada a partir delas.
 
 ## Créditos
 
