@@ -2500,14 +2500,14 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   on(window, 'orientationchange', function () { setTimeout(function () { if (map) map.invalidateSize(); }, 300); });
 
   /* ---------- Versão nova: confere a cada 3 h e recarrega só quando nada está tocando e não há rota ativa ---------- */
-  var APP_VER = '3.13';
+  var APP_VER = '3.14';
   function checkVer() {
     var x = new XMLHttpRequest();
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
       var v = (x.responseText || '').replace(/\s/g, '');
       if (x.status === 200 && /^[0-9.]+$/.test(v) && v !== APP_VER) {
-        if (wantPlay || nav || document.body.className.indexOf('dest') >= 0) { setTimeout(checkVer, 10 * 60000); return; }
+        if (wantPlay || nav || tvEl || ytCur || document.body.className.indexOf('dest') >= 0) { setTimeout(checkVer, 10 * 60000); return; }
         location.replace(location.pathname + '?v=' + v);
       }
     };
