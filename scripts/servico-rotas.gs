@@ -53,7 +53,8 @@ function doGet(e) {
     else if (p.a === 'wx') out = weather(parseFloat(p.lat), parseFloat(p.lon));
     else if (p.a === 'final') out = finalUrl(p.u || '');
     else if (p.a === 'xt') out = xt(p.h || '', p.u || '', p.p || '', p.ac || '', p.cat || '');
-    else if (p.a === 'yt') out = ytSearch(p.q || '');
+    else if (p.a === 'yt') out = ytSearch(p.q || '', p.page || '');
+    else if (p.a === 'ytcheck') out = ytCheck(p.id || '');
     else out = { ok: true, servico: 'Central rotas', versao: 5 };
   } catch (err) {
     out = { error: String(err) };
@@ -162,21 +163,28 @@ function xt(h, u, p, ac, cat) {
    guardada na propriedade YTKEY (Configurações do projeto > Propriedades do script).
    A chave nunca sai daqui: a resposta só traz id, título, canal e miniatura.
    Sem a YTKEY, devolve erro e a aba YouTube continua só com os vídeos salvos.
-   A busca é gratuita: cada busca gasta 100 das 10.000 unidades por dia da chave
-   (cerca de 100 buscas por dia). Os resultados ficam 10 min no cache para não
-   gastar a cota à toa quando a mesma busca se repete. */
-function ytSearch(q) {
+   Cota atual: search.list tem um compartimento próprio de 100 chamadas por dia
+   por chave; os demais métodos usam as 10.000 unidades/dia separadas. Por isso,
+   cada página de busca conta como 1 dessas 100 chamadas. Os resultados ficam
+   10 min no cache para não gastar cota à toa quando a mesma busca se repete.
+   videoEmbeddable=true faz a busca trazer só vídeos que podem tocar dentro da
+   Central; o token de página permite o botão "Mais resultados". */
+function ytSearch(q, page) {
   q = String(q || '').replace(/^\s+|\s+$/g, '').slice(0, 100);
-  if (!q) return { results: [] };
+  page = String(page || '').slice(0, 200);
+  if (!q) return { results: [], nextPageToken: '' };
   var key = PropertiesService.getScriptProperties().getProperty('YTKEY');
   if (!key) return { error: 'sem chave do YouTube configurada' };
-  var cache = CacheService.getScriptCache(), ck = 'yt:' + Utilities.base64Encode(q.toLowerCase()).slice(0, 200);
+  var cache = CacheService.getScriptCache();
+  var ck = 'yt2:' + Utilities.base64Encode(q.toLowerCase() + '|' + page).slice(0, 200);
   var hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   var j;
   try {
-    j = fetchJson('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=' +
-      encodeURIComponent(q) + '&key=' + encodeURIComponent(key));
+    j = fetchJson('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video' +
+      '&videoEmbeddable=true&maxResults=25&q=' + encodeURIComponent(q) +
+      (page ? '&pageToken=' + encodeURIComponent(page) : '') +
+      '&key=' + encodeURIComponent(key));
   } catch (e) { return { error: 'busca no YouTube indisponível' }; }
   if (!j || j.error) return { error: 'busca no YouTube indisponível' };
   var out = [];
@@ -186,7 +194,35 @@ function ytSearch(q) {
     var th = (sn.thumbnails && sn.thumbnails['default'] && sn.thumbnails['default'].url) || '';
     out.push({ id: id.videoId, title: String(sn.title), channel: String(sn.channelTitle || ''), thumb: th });
   });
-  var res = { results: out };
+  var res = { results: out, nextPageToken: String(j.nextPageToken || '') };
+  try { cache.put(ck, JSON.stringify(res), 600); } catch (e2) {}
+  return res;
+}
+
+/* Confere um vídeo colado manualmente antes de salvar: existe? o dono permite
+   tocar incorporado em outros sites? videos.list custa 1 unidade da cota geral,
+   não entra no compartimento de 100 buscas/dia. */
+function ytCheck(id) {
+  id = String(id || '').replace(/^\s+|\s+$/g, '');
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { exists: false, embeddable: false, title: '' };
+  var key = PropertiesService.getScriptProperties().getProperty('YTKEY');
+  if (!key) return { error: 'sem chave do YouTube configurada' };
+  var cache = CacheService.getScriptCache(), ck = 'ytc:' + id;
+  var hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var j;
+  try {
+    j = fetchJson('https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=' +
+      encodeURIComponent(id) + '&key=' + encodeURIComponent(key));
+  } catch (e) { return { error: 'checagem no YouTube indisponível' }; }
+  if (!j || j.error) return { error: 'checagem no YouTube indisponível' };
+  var it = (j.items || [])[0];
+  var res = it ? {
+    exists: true,
+    embeddable: !!(it.status && it.status.embeddable),
+    title: String((it.snippet && it.snippet.title) || ''),
+    channel: String((it.snippet && it.snippet.channelTitle) || '')
+  } : { exists: false, embeddable: false, title: '' };
   try { cache.put(ck, JSON.stringify(res), 600); } catch (e2) {}
   return res;
 }

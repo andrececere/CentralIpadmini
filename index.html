@@ -45,11 +45,15 @@ button{font-family:inherit;border:0;color:#fff;cursor:pointer}
 #ytP.mini{z-index:900;border-radius:12px}
 #ytX{display:none;position:fixed;z-index:901;width:32px;height:32px;border-radius:16px;background:rgba(0,0,0,.7);color:#fff;font-size:15px;line-height:32px;text-align:center;padding:0}
 #ytTap{display:none;position:absolute;left:0;right:0;top:0;bottom:0;z-index:2004}
-#ytMin{position:absolute;right:112px;top:10px;height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:16px}
-#ytBar{position:absolute;left:0;right:0;top:0;z-index:2003;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 250px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ytMin{position:absolute;right:276px;top:10px;height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-size:16px}
+#ytOpen{position:absolute;right:104px;top:10px;height:44px;padding:0 16px;border-radius:12px;background:#ff0000;color:#fff;font-size:16px;font-weight:bold}
+#ytBar{position:absolute;left:0;right:0;top:0;z-index:2003;height:64px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:64px;padding:0 390px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ytBox{position:absolute;left:0;right:0;top:64px;bottom:0}
-#ytBox iframe{width:100%;height:100%;border:0}
+#ytBox iframe,#ytFrame{width:100%;height:100%;border:0}
+#ytErr{display:none;position:absolute;z-index:2005;left:24px;right:24px;top:96px;padding:22px;border-radius:16px;background:rgba(20,20,20,.96);color:#fff;text-align:center;font-size:17px;line-height:1.5}
+#ytErr button{height:46px;padding:0 20px;margin-top:16px;border-radius:12px;background:#ff0000;color:#fff;font-size:16px;font-weight:bold}
 #ytClose{position:absolute;right:12px;top:10px;height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-size:16px;font-weight:bold}
+.ytMore{display:block;width:100%;height:48px;margin:14px 0 24px;border-radius:12px;background:#222;color:#fff;font-size:16px}
 #dots{position:absolute;bottom:10px;left:0;right:0;font-size:11px;color:#aaa;line-height:1.7}
 .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:#c0392b;margin-right:4px}
 .dot.ok{background:#2ecc71}
@@ -443,7 +447,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   </div>
   <div class="list" id="yList"></div>
 </div>
-<div id="ytP"><div id="ytBar"><span id="ytName"></span><button id="ytMin">Minimizar</button><button id="ytClose">Fechar</button></div><div id="ytBox"></div><div id="ytTap"></div></div>
+<div id="ytP"><div id="ytBar"><span id="ytName"></span><button id="ytMin">Minimizar</button><button id="ytOpen">Abrir no YouTube</button><button id="ytClose">Fechar</button></div><div id="ytBox"></div><div id="ytErr"><div id="ytErrTxt"></div><button id="ytErrOpen">Abrir no YouTube</button></div><div id="ytTap"></div></div>
 <button id="ytX">✕</button>
 <div class="scr" id="s-pod">
   <div class="head">
@@ -1535,8 +1539,18 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
   }
   /* ---------- TV: canais gratuitos 24h (lista do robô, só carrega quando a aba abre) ----------
      O vídeo só existe enquanto está aberto; ao fechar, é removido e libera a memória. */
+  var IOSM = /(?:iPad|iPhone|iPod).* OS (\d+)_/.exec(navigator.userAgent);
+  var IOSVER = IOSM ? +IOSM[1] : 0;
   var OLDIOS = /(iPad|iPhone|iPod).* OS [5-9]_/.test(navigator.userAgent), tvOk = 0;
+  /* Capacidade do YouTube por aparelho:
+     - iOS 5-9 (ex.: iPad mini 1): aba oculta, como antes.
+     - iOS 10-11: experiência simples (vídeos salvos, adicionar link e abrir no YouTube),
+       sem busca externa/paginação, para não mostrar recurso pesado ou quebrado.
+     - iOS 12+ (ex.: iPad Air 1) e navegadores sem versão iOS detectável: camada completa. */
+  var YT_FULL = !OLDIOS && (!IOSVER || IOSVER >= 12);
+  var YT_SIMPLE = !OLDIOS && IOSVER >= 10 && IOSVER < 12;
   if (!OLDIOS) { var bYt = $('bYt'); if (bYt) bYt.style.display = ''; }
+  if (!YT_FULL) { var yGo0 = $('yGo'); if (yGo0) yGo0.style.display = 'none'; }
   var tv = null, tvCats = [], tvCat = '', tvView = [], tvShown = 60, tvEl = null, tvHide = null, tvHttp = false;
   function tvFavs() { return lsGet('cx_tvfav', []); }
   /* ---------- TV: listas m3u do usuário (só no aparelho dele, nada vai para o catálogo) ----------
@@ -1915,7 +1929,7 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
      cada função confere OLDIOS no início, e as ligações de botões ficam dentro do if. */
   var YT_MAX = 30, ytMsgTxt = '', ytL = '', ytN = '', ytAdding = false;
   // busca no YouTube (opcional, pelo serviço): resultados da última busca e a pergunta que os gerou
-  var ytRes = [], ytResQ = '', ytResMsg = '';
+  var ytRes = [], ytResQ = '', ytResMsg = '', ytResNext = '', ytResLoading = false;
   function ytLimparForm() { ytL = ''; ytN = ''; var a = $('ytL'); if (a) a.value = ''; var b = $('ytN'); if (b) b.value = ''; }
   function ytVideos() { var l = lsGet('cx_yt', []); return (l instanceof Array) ? l : []; }
   function ytIdFromLink(u) {
@@ -1928,13 +1942,70 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     return id;
   }
   function ytMsg(t) { ytMsgTxt = t; var m = $('ytMsg'); if (m) m.textContent = t; }
+  function ytWatchUrl(id) { return 'https://m.youtube.com/watch?v=' + encodeURIComponent(id || ''); }
+  function ytOpenExternal(id) {
+    if (!id) return;
+    var u = ytWatchUrl(id), w = null;
+    try { w = window.open(u, '_blank'); } catch (e) {}
+    if (!w) location.href = u;
+  }
+  function ytOrigin() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return '';
+    return location.origin || (location.protocol + '//' + location.host);
+  }
+  function ytFinishAdd(id, title, embed, aviso) {
+    var l = ytVideos(), i, dup = false, v;
+    for (i = 0; i < l.length; i++) if (l[i].id === id) dup = true;
+    ytAdding = false;
+    if (dup) { ytMsg('Esse vídeo já está na lista.'); renderYt(); return; }
+    if (l.length >= YT_MAX) { ytMsg('Só cabem ' + YT_MAX + ' vídeos. Remova um antes de adicionar outro.'); renderYt(); return; }
+    v = { id: id, title: title || 'Vídeo do YouTube' };
+    if (embed === false) v.embed = false;
+    l.unshift(v); lsSet('cx_yt', l);
+    ytLimparForm();
+    ytMsg(aviso || 'Vídeo adicionado.');
+    renderYt();
+  }
+  function ytTitleFallback(id, link, nome, embed, aviso) {
+    if (nome) { ytFinishAdd(id, nome, embed, aviso); return; }
+    var lk = String(link || '').replace(/^\s+|\s+$/g, '');
+    if (/^[A-Za-z0-9_-]{11}$/.test(lk)) lk = 'https://www.youtube.com/watch?v=' + lk;
+    xhrTexto('https://www.youtube.com/oembed?url=' + encodeURIComponent(lk) + '&format=json', 10000, function (t, err) {
+      var tit = '';
+      if (t) { try { var j = JSON.parse(t); if (j && j.title) tit = String(j.title); } catch (e) {} }
+      ytFinishAdd(id, tit, embed, aviso);
+    });
+  }
+  function ytCheckAndAdd(id, link, nome) {
+    /* Com o serviço atualizado e a YTKEY, confere antes se o dono permite tocar
+       incorporado. Sem serviço/chave, não inventa: adiciona sem essa confirmação. */
+    if (!YT_FULL || !svcReady()) { ytTitleFallback(id, link, nome, null, ''); return; }
+    ytMsg('Conferindo se o vídeo toca aqui…');
+    jsonp(svc('a=ytcheck&id=' + encodeURIComponent(id)), 30000, function (j, err) {
+      if (j && j.exists === false) {
+        ytAdding = false;
+        ytMsg('Não achei esse vídeo. Ele pode ter sido removido ou estar privado.');
+        renderYt(); return;
+      }
+      if (j && j.embeddable === false) {
+        ytFinishAdd(id, nome || j.title, false,
+          'Vídeo adicionado, mas ele não toca dentro da Central: o dono desativou a reprodução em outros sites. Use o botão YouTube ao lado dele.');
+        return;
+      }
+      if (j && j.embeddable === true) { ytFinishAdd(id, nome || j.title, true, 'Vídeo adicionado. Ele pode tocar aqui na Central.'); return; }
+      ytTitleFallback(id, link, nome, null,
+        'Vídeo adicionado. Não consegui confirmar se ele toca aqui; se não tocar, use o botão YouTube ao lado dele.');
+    });
+  }
   function renderYt() {
     if (OLDIOS) return;
     var eL = $('ytL'); if (eL) ytL = eL.value;
     var eN = $('ytN'); if (eN) ytN = eN.value;
     var q = norm($('yq').value.replace(/^\s+|\s+$/g, '')), vids = ytVideos(), out = [], i, v, html = '';
-    html = '<div class="small">Como usar: 1. Ache o vídeo no app do YouTube e copie o link, ou digite o nome dele na busca acima. 2. Cole o link aqui e toque em Adicionar, ou toque em Adicionar num resultado da busca. 3. Toque no vídeo na lista para assistir.</div>' +
-      '<div class="small">O Buscar procura nos seus vídeos e, se o serviço estiver configurado com a chave do YouTube, também no YouTube. Sem configurar, ele procura só nos seus vídeos.</div>' +
+    html = '<div class="small">Como usar: 1. Ache o vídeo no app do YouTube e copie o link' + (YT_FULL ? ', ou digite o nome dele na busca acima' : '') + '. 2. Cole o link aqui e toque em Adicionar' + (YT_FULL ? ', ou toque em Adicionar num resultado da busca' : '') + '. 3. Toque no vídeo na lista para assistir aqui, ou em YouTube para abrir a página completa.</div>' +
+      (YT_FULL ?
+        '<div class="small">O Buscar procura nos seus vídeos e, se o serviço estiver configurado com a chave do YouTube, também no YouTube. A busca mostra só vídeos que podem tocar dentro da Central. Sem configurar, ele procura só nos seus vídeos.</div>' :
+        '<div class="small">Neste aparelho, a busca acima procura só nos seus vídeos salvos. Para o YouTube completo, use o botão YouTube ao lado de cada vídeo.</div>') +
       '<div class="addf"><input id="ytL" placeholder="Link do vídeo ou da live do YouTube" autocomplete="off" autocorrect="off" autocapitalize="off" value="' + esc(ytL) + '">' +
       '<input id="ytN" placeholder="Nome (opcional)" autocomplete="off" value="' + esc(ytN) + '">' +
       '<button id="ytAddBtn">Adicionar</button>' +
@@ -1947,16 +2018,17 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     for (i = 0; i < out.length; i++) {
       v = vids[out[i]];
       html += '<div class="row" data-y="' + out[i] + '"><div class="ri">▶</div>' +
-        '<div class="rt">' + esc(v.title) + '</div><div class="rs">YouTube</div>' +
+        '<div class="rt" style="right:152px">' + esc(v.title) + '</div><div class="rs" style="right:152px">' + (v.embed === false ? 'Não toca aqui · abrir no YouTube' : 'YouTube') + '</div>' +
+        '<button class="rf" data-yopen="' + out[i] + '" style="color:#ff6666;font-size:14px;width:76px;right:72px">YouTube</button>' +
         '<button class="rf" data-yrm="' + out[i] + '" style="color:#f66;font-size:15px;width:64px">Remover</button></div>';
     }
     if (!out.length) html += '<div class="msg">' + (vids.length ? 'Nenhum vídeo com essa busca.' : 'Você ainda não adicionou nenhum vídeo. Cole o link acima.') + '</div>';
     // resultados da busca no YouTube: só valem para a pergunta que os gerou; se o texto mudar, somem
-    if (ytResQ && q === ytResQ) {
+    if (YT_FULL && ytResQ && q === ytResQ) {
       html += '<div class="dsec">Resultados do YouTube</div>';
-      if (ytResMsg === 'buscando') html += '<div class="msg">Buscando no YouTube…</div>';
+      if (ytResMsg === 'buscando' && !ytRes.length) html += '<div class="msg">Buscando no YouTube…</div>';
       else if (ytResMsg === 'sem-chave') html += '<div class="msg">Para buscar no YouTube, configure a chave — <a class="help" id="ytHelp">veja o guia aqui</a>.</div>';
-      else if (ytResMsg === 'erro') html += '<div class="msg">Não consegui buscar no YouTube agora. Tente de novo.</div>';
+      else if (ytResMsg === 'erro' && !ytRes.length) html += '<div class="msg">Não consegui buscar no YouTube agora. Tente de novo.</div>';
       else if (!ytRes.length) html += '<div class="msg">Nenhum resultado no YouTube.</div>';
       else {
         var sv = ytVideos();
@@ -1964,10 +2036,13 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
           var r = ytRes[i], ja = false, k2;
           for (k2 = 0; k2 < sv.length; k2++) if (sv[k2].id === r.id) ja = true;
           html += '<div class="row" data-ys="' + i + '"><div class="ri" data-logo="' + esc(r.thumb) + '">▶</div>' +
-            '<div class="rt" style="right:104px">' + esc(r.title) + '</div><div class="rs" style="right:104px">' + esc(r.channel || 'YouTube') + '</div>' +
+            '<div class="rt" style="right:188px">' + esc(r.title) + '</div><div class="rs" style="right:188px">' + esc(r.channel || 'YouTube') + '</div>' +
+            '<button class="rf" data-ysopen="' + i + '" style="width:76px;right:104px;font-size:14px;color:#ff6666">YouTube</button>' +
             (ja ? '<span class="rf" style="width:96px;font-size:14px;color:#2ecc71;line-height:48px">Adicionado ✓</span>' :
               '<button class="rf" data-ysadd="' + i + '" style="width:96px;font-size:14px;color:#3b6ff5">Adicionar</button>') + '</div>';
         }
+        if (ytResMsg === 'erro') html += '<div class="msg">Não consegui carregar mais resultados agora. Tente de novo.</div>';
+        if (ytResNext) html += '<button class="ytMore" data-ytmore="1"' + (ytResLoading ? ' disabled="disabled"' : '') + '>' + (ytResLoading ? 'Buscando mais…' : 'Mais resultados') + '</button>';
       }
     }
     $('yList').innerHTML = html;
@@ -1982,56 +2057,123 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       for (k = 0; k < l.length; k++) if (l[k].id === id) { ytMsg('Esse vídeo já está na lista.'); return; }
       if (l.length >= YT_MAX) { ytMsg('Só cabem ' + YT_MAX + ' vídeos. Remova um antes de adicionar outro.'); return; }
       if (ytAdding) return;
-      if (nome) {
-        l.unshift({ id: id, title: nome });
-        lsSet('cx_yt', l);
-        ytLimparForm(); ytMsg('Vídeo adicionado.'); renderYt(); return;
-      }
       ytAdding = true;
-      ytMsg('Buscando nome do vídeo…');
-      var lk = link.replace(/^\s+|\s+$/g, '');
-      if (/^[A-Za-z0-9_-]{11}$/.test(lk)) lk = 'https://www.youtube.com/watch?v=' + lk;
-      xhrTexto('https://www.youtube.com/oembed?url=' + encodeURIComponent(lk) + '&format=json', 10000, function (t, err) {
-        ytAdding = false;
-        var tit = '';
-        if (t) { try { var j = JSON.parse(t); if (j && j.title) tit = String(j.title); } catch (e) {} }
-        var l2 = ytVideos(), k2, dup = false;
-        for (k2 = 0; k2 < l2.length; k2++) if (l2[k2].id === id) dup = true;
-        if (!dup && l2.length < YT_MAX) { l2.unshift({ id: id, title: tit || 'Vídeo do YouTube' }); lsSet('cx_yt', l2); }
-        ytLimparForm(); ytMsg(dup ? 'Esse vídeo já está na lista.' : 'Vídeo adicionado.'); renderYt();
-      });
+      ytCheckAndAdd(id, link, nome);
     });
   }
   // Buscar: primeiro filtra os vídeos salvos; depois, se o serviço estiver configurado,
   // busca também no YouTube pelo serviço (JSONP, igual a rotas e geocode). Sem serviço,
   // só filtra os salvos e mostra o guia. Nunca busca enquanto digita — só no Buscar/Enter.
-  function ytBuscar() {
-    var raw = $('yq').value.replace(/^\s+|\s+$/g, '');
+  function ytBuscar(pageToken) {
+    var raw = $('yq').value.replace(/^\s+|\s+$/g, ''), qn = norm(raw);
     renderYt();
-    if (!raw) { ytRes = []; ytResQ = ''; ytResMsg = ''; renderYt(); return; }
-    ytResQ = norm(raw); ytRes = []; ytResMsg = 'buscando';
-    if (!svcReady()) { ytResMsg = 'sem-chave'; renderYt(); return; }
+    if (!YT_FULL) return; // aparelho simples: a busca só filtra os salvos
+    if (!raw) { ytRes = []; ytResQ = ''; ytResMsg = ''; ytResNext = ''; ytResLoading = false; renderYt(); return; }
+    if (pageToken && (ytResLoading || qn !== ytResQ)) return;
+    if (!pageToken) { ytResQ = qn; ytRes = []; ytResNext = ''; }
+    ytResMsg = 'buscando'; ytResLoading = true;
+    if (!svcReady()) { ytResMsg = 'sem-chave'; ytResLoading = false; renderYt(); return; }
     renderYt();
-    jsonp(svc('a=yt&q=' + encodeURIComponent(raw)), 30000, function (j, err) {
+    jsonp(svc('a=yt&q=' + encodeURIComponent(raw) + (pageToken ? '&page=' + encodeURIComponent(pageToken) : '')), 30000, function (j, err) {
       if (norm($('yq').value.replace(/^\s+|\s+$/g, '')) !== ytResQ) return; // o texto mudou: descarta
-      if (j && j.results) { ytRes = j.results; ytResMsg = ''; }
+      ytResLoading = false;
+      if (j && j.results) {
+        var i, k, dup;
+        for (i = 0; i < j.results.length; i++) {
+          dup = false;
+          for (k = 0; k < ytRes.length; k++) if (ytRes[k].id === j.results[i].id) dup = true;
+          if (!dup) ytRes.push(j.results[i]);
+        }
+        ytResNext = j.nextPageToken || '';
+        ytResMsg = '';
+      }
       else if (j && /sem chave do YouTube configurada/.test(j.error || '')) { ytResMsg = 'sem-chave'; }
       else { ytResMsg = 'erro'; diag('yt', 'Busca no YouTube falhou (' + (svcErr(j, err) || '?') + ').'); }
       renderYt();
     });
   }
   // mini player igual ao da TV: só muda tamanho/posição do quadro, o iframe não é recriado e o vídeo continua tocando
-  var ytMiniOn = false, ytCur = null;
+  var ytMiniOn = false, ytCur = null, ytPlayer = null, ytPlaySeq = 0, ytErrOn = false;
+  var ytApiLoading = false, ytApiCbs = [];
+  function ytHideError() { ytErrOn = false; var e = $('ytErr'); if (e) e.style.display = 'none'; }
+  function ytShowError(code) {
+    var msg;
+    if (code === 100) msg = 'Este vídeo não está mais disponível aqui. Ele pode ter sido removido ou estar privado.';
+    else if (code === 101 || code === 150) msg = 'Este vídeo não toca dentro da Central: o dono desativou a reprodução em outros sites.';
+    else if (code === 153) msg = 'O YouTube não conseguiu identificar esta página para liberar o vídeo aqui.';
+    else if (code === 5) msg = 'O player do YouTube não conseguiu tocar este vídeo neste aparelho.';
+    else msg = 'O YouTube não conseguiu tocar este vídeo dentro da Central.';
+    var t = $('ytErrTxt'); if (t) t.textContent = msg;
+    ytErrOn = true;
+    var e = $('ytErr'); if (e) e.style.display = ytMiniOn ? 'none' : 'block';
+    diag('yt', 'Player do YouTube retornou erro ' + code + '.');
+  }
+  function ytEmbedUrl(v) {
+    var o = ytOrigin();
+    return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) +
+      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + (o ? '&origin=' + encodeURIComponent(o) : '');
+  }
+  function ytDirectFrame(v) {
+    var f = document.createElement('iframe');
+    f.id = 'ytFrame';
+    f.setAttribute('src', ytEmbedUrl(v));
+    f.setAttribute('allowfullscreen', '');
+    f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    $('ytBox').innerHTML = '';
+    $('ytBox').appendChild(f);
+    return f;
+  }
+  function ytLoadApi(cb) {
+    if (window.YT && window.YT.Player) { cb(true); return; }
+    ytApiCbs.push(cb);
+    if (ytApiLoading) return;
+    ytApiLoading = true;
+    var antes = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (antes) { try { antes(); } catch (e) {} }
+      var cbs = ytApiCbs; ytApiCbs = []; ytApiLoading = false;
+      for (var i = 0; i < cbs.length; i++) cbs[i](true);
+    };
+    var sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = function () {
+      var cbs = ytApiCbs; ytApiCbs = []; ytApiLoading = false;
+      for (var i = 0; i < cbs.length; i++) cbs[i](false);
+    };
+    document.body.appendChild(sc);
+  }
+  function ytCreatePlayer(v, seq) {
+    /* Aparelho simples usa iframe direto. No completo, a API oficial permite
+       transformar erro do player em mensagem clara com botão de saída. */
+    var f = ytDirectFrame(v);
+    if (!YT_FULL) return;
+    ytLoadApi(function (ok) {
+      if (!ok || seq !== ytPlaySeq || !ytCur || ytCur.id !== v.id || !window.YT || !window.YT.Player) return;
+      if (!f.parentNode) return;
+      try {
+        ytPlayer = new window.YT.Player(f, {
+          events: {
+            onError: function (e) {
+              if (seq === ytPlaySeq && ytCur && ytCur.id === v.id) ytShowError(e.data);
+            }
+          }
+        });
+      } catch (err) { ytPlayer = null; }
+    });
+  }
   function ytFull() {
     if (!ytCur) return;
     ytMiniOn = false;
     var q = $('ytP'); q.className = ''; q.style.cssText = ''; q.style.display = 'block';
     $('ytBar').style.display = ''; $('ytBox').style.cssText = ''; $('ytTap').style.display = 'none'; $('ytX').style.display = 'none';
+    var e = $('ytErr'); if (e) e.style.display = ytErrOn ? 'block' : 'none';
   }
   function ytMini() {
     if (!ytCur) return;
     ytMiniOn = true;
     $('ytBar').style.display = 'none'; $('ytBox').style.top = '0'; $('ytTap').style.display = 'block';
+    var e = $('ytErr'); if (e) e.style.display = 'none';
     var q = $('ytP'); q.className = 'mini'; q.style.display = 'block';
     placeYtMini();
   }
@@ -2052,15 +2194,15 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     ytClose();
     ytCur = v;
     $('ytName').textContent = v.title;
-    var f = document.createElement('iframe');
-    f.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&vq=small');
-    f.setAttribute('allowfullscreen', '');
-    f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-    $('ytBox').appendChild(f);
     ytFull();
+    if (v.embed === false) { ytShowError(101); return; }
+    ytCreatePlayer(v, ytPlaySeq);
   }
   function ytClose() {
-    ytMiniOn = false; ytCur = null;
+    ytMiniOn = false; ytCur = null; ytPlaySeq++;
+    ytHideError();
+    if (ytPlayer && ytPlayer.destroy) { try { ytPlayer.destroy(); } catch (e) {} }
+    ytPlayer = null;
     var b = $('ytBox'); if (b) { b.innerHTML = ''; b.style.cssText = ''; }
     var bar = $('ytBar'); if (bar) bar.style.display = '';
     var t = $('ytTap'); if (t) t.style.display = 'none';
@@ -2074,6 +2216,11 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
     on($('yGo'), 'click', function () { clearTimeout(yqT); ytBuscar(); var y = $('yq'); if (y) y.blur(); });
     on($('yList'), 'click', function (e) {
       var t = e.target, rm = t.getAttribute && t.getAttribute('data-yrm');
+      var op = t.getAttribute && t.getAttribute('data-yopen');
+      if (op != null) { var vo = ytVideos()[+op]; if (vo) ytOpenExternal(vo.id); return; }
+      var sop = t.getAttribute && t.getAttribute('data-ysopen');
+      if (sop != null) { var ro = ytRes[+sop]; if (ro) ytOpenExternal(ro.id); return; }
+      if (t.getAttribute && t.getAttribute('data-ytmore') != null) { ytBuscar(ytResNext); return; }
       if (rm != null) {
         var l = ytVideos();
         l.splice(+rm, 1); lsSet('cx_yt', l);
@@ -2100,6 +2247,8 @@ select.chip{-webkit-appearance:none;appearance:none;border:0;color:#fff;font-fam
       }
     });
     on($('ytClose'), 'click', ytClose);
+    on($('ytOpen'), 'click', function () { if (ytCur) ytOpenExternal(ytCur.id); });
+    on($('ytErrOpen'), 'click', function () { if (ytCur) ytOpenExternal(ytCur.id); });
     on($('ytMin'), 'click', function () { ytMini(); show('home'); });
     on($('ytX'), 'click', ytClose);
     on($('ytTap'), 'click', function () { if (ytMiniOn) { show('yt'); ytFull(); } });
